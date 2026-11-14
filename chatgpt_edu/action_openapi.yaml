@@ -1,0 +1,94 @@
+# НЕОБЯЗАТЕЛЬНО. GPT CoTeach полностью работает без этого Action.
+# Схема вызывает веб-версию CoTeach (Render, бесплатный тариф, без авторизации).
+# Риски: холодный старт ~50 с + анализ ~40–70 с — может превысить таймаут Action;
+# админ ChatGPT Edu может запретить Actions на внешние домены; текст урока уходит в Google Gemini API.
+openapi: 3.1.0
+info:
+  title: CoTeach Web API
+  description: Разбор материала урока по рубрике CoTeach (6 критериев, 1–4) в веб-версии CoTeach.
+  version: 1.0.0
+servers:
+  - url: https://coteach-84g6.onrender.com
+paths:
+  /api/health:
+    get:
+      operationId: healthCheck
+      summary: Проверить, что сервис работает (будит сервер после сна).
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: {type: boolean}
+                  demo_mode: {type: boolean}
+                  provider: {type: string}
+                  model: {type: string}
+  /api/analyze:
+    post:
+      operationId: analyzeLesson
+      summary: Разобрать текст материала урока по рубрике CoTeach в веб-версии и сохранить в истории учителя.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [teacher_name, language, subject, grade, material_type, text]
+              properties:
+                teacher_name:
+                  type: string
+                  description: Имя или псевдоним учителя (по нему веб-версия ведёт историю). Не персональные данные учеников.
+                language:
+                  type: string
+                  enum: [kk, ru, en]
+                subject: {type: string, description: Предмет, например «Математика»}
+                grade: {type: string, description: Класс, например «7»}
+                material_type:
+                  type: string
+                  enum: [lesson_plan, presentation_text, transcript, student_work]
+                text:
+                  type: string
+                  description: Полный текст материала (до ~24 000 символов), включая заметки к слайдам.
+      responses:
+        "200":
+          description: Результат разбора
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: integer}
+                  created_at: {type: string}
+                  average_score: {type: number}
+                  scores:
+                    type: object
+                    additionalProperties: {type: integer}
+                  feedback:
+                    type: object
+                    properties:
+                      summary: {type: string}
+                      rubric:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id: {type: string}
+                            label: {type: string}
+                            score: {type: integer}
+                            evidence: {type: string}
+                      strengths:
+                        type: array
+                        items: {type: object, properties: {text: {type: string}, evidence: {type: string}}}
+                      improvements:
+                        type: array
+                        items: {type: object, properties: {text: {type: string}, priority: {type: string}, evidence: {type: string}}}
+                      micro_actions:
+                        type: array
+                        items: {type: string}
+                      development_plan: {type: object}
+                      progress_note: {type: string}
+        "400": {description: Пустой текст или неверные данные}
+        "502": {description: Ошибка языковой модели (например, исчерпан дневной лимит Gemini)}

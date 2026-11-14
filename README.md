@@ -10,7 +10,18 @@ pinned: false
 
 # CoTeach
 
-CoTeach is a minimal AI professional growth coach for teachers in Kazakhstan — a structured alternative to CritiSabaq. A teacher pastes a lesson plan, presentation text, transcript, or student work (or uploads a `.txt`, `.docx`, or `.pdf`). CoTeach returns card-based feedback in Kazakh, Russian, or English: a summary, rubric scores with evidence, strengths, prioritized improvements, micro-actions for the next lesson, a two-week development plan, and a progress note that remembers earlier analyses.
+CoTeach is a minimal AI professional growth coach for teachers in Kazakhstan — a structured alternative to CritiSabaq. A teacher pastes a lesson plan, presentation text, transcript, or student work (or uploads a `.txt`, `.docx`, `.pdf`, or `.pptx`). CoTeach returns card-based feedback in Kazakh, Russian, or English: a summary, rubric scores with evidence, strengths, prioritized improvements, micro-actions for the next lesson, a two-week development plan, and a progress note that remembers earlier analyses.
+
+## Codex Challenge MVP (Амирхан Касымов, школа)
+
+- **Объект MVP:** GPT в ChatGPT Edu «CoTeach — AI-коуч учителя (Амирхан Касымов)». Все материалы для публикации лежат в [`chatgpt_edu/`](chatgpt_edu/):
+  - [инструкции](chatgpt_edu/instructions.txt) и [настройки](chatgpt_edu/gpt_config.md);
+  - [файлы Knowledge](chatgpt_edu/knowledge/);
+  - [инструкция публикации](chatgpt_edu/PUBLISH_GUIDE.md);
+  - необязательная [схема Action](chatgpt_edu/action_openapi.yaml).
+- **Паспорт проекта, инструкция запуска и проверочный пример:** [`PASSPORT.md`](PASSPORT.md), а также [`PASSPORT.docx`](PASSPORT.docx), чтобы приложить в workspace.
+- **Проверочный урок (синтетический):** [`samples/test_lesson_7_linear_function.pptx`](samples/test_lesson_7_linear_function.pptx), текстовая версия — [`.txt`](samples/test_lesson_7_linear_function.txt).
+- **Веб-версия (дополнительно):** https://coteach-84g6.onrender.com. Бесплатный Render, первая загрузка занимает около 50 с.
 
 ## Features
 
@@ -77,7 +88,9 @@ teachercoach/
     extract.py       # .txt / .docx / .pdf / .pptx text extraction
   static/            # Single-page UI (index.html, styles.css, app.js, program.js)
   brand/             # Logo and hero images (served at /brand/...)
-  samples/           # Sample lesson plans (Russian and Kazakh)
+  samples/           # Sample lesson plans (Russian and Kazakh) + synthetic MVP test lesson
+  chatgpt_edu/       # ChatGPT Edu GPT package (instructions, knowledge, publish guide)
+  PASSPORT.md/.docx  # Codex Challenge project passport, launch instruction, test example
   screenshots/       # Captured UI screenshots
   data/              # SQLite database created at runtime
   requirements.txt
