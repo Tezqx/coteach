@@ -42,15 +42,16 @@ svg { width: 21px; height: 21px; flex-shrink: 0; }
 .material-switch button { width: 50%; display: flex; justify-content: center; gap: 8px; align-items: center; padding: 9px 5px; cursor: pointer; background: transparent; border: 0; border-radius: 6px; font-size: 12px; color: var(--muted); }
 .material-switch svg { width: 16px; height: 16px; }
 .material-switch button[aria-pressed="true"] { background: white; color: var(--teal-dark); box-shadow: 0 1px 4px #16392d10; font-weight: 650; }
-.dropzone { border: 1.5px dashed #a5c3b8; border-radius: 11px; background: #fcfdfb; padding: 26px 14px; display: flex; flex-direction: column; align-items: center; text-align: center; transition: background .15s; }
+.dropzone { position: relative; cursor: pointer; border: 1.5px dashed #a5c3b8; border-radius: 11px; background: #fcfdfb; padding: 26px 14px; display: flex; flex-direction: column; align-items: center; text-align: center; transition: background .15s; }
+.dropzone:hover, .dropzone:focus-within { background: #f0f7f2; border-color: var(--teal); }
+.dropzone:focus-within { outline: 3px solid var(--gold); outline-offset: 3px; }
+.dropzone > input[type="file"] { position: absolute; inset: 0; z-index: 1; opacity: 0; width: 100%; height: 100%; padding: 0; border: 0; cursor: pointer; }
 .dropzone.is-dragging { background: #dfeee8; border-color: var(--teal); }
 .dropzone > svg { width: 35px; height: 35px; color: var(--teal); stroke-width: 1.4; margin-bottom: 12px; }
 .dropzone strong { font-size: 14px; font-weight: 600; }
 .dropzone p { font-size: 11px; color: var(--muted); margin: 6px 0 16px; }
 .btn { border-radius: 8px; font-size: 13px; font-weight: 600; padding: 11px 17px; min-height: 42px; }
 .file-picker { position: relative; cursor: pointer; overflow: hidden; min-height: 38px; font-size: 12px; padding: 8px 15px; }
-.file-picker input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; padding: 0; }
-.file-picker:focus-within { outline: 3px solid var(--gold); outline-offset: 3px; }
 .selected-file { display: flex; gap: 9px; align-items: center; border-radius: 8px; padding: 10px; background: #edf6f0; margin-top: 10px; font-size: 12px; }
 .selected-file span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .selected-file svg { color: var(--teal); width: 17px; }

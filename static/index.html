@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CoTeach</title>
   <link rel="icon" href="/brand/favicon.png" type="image/png" />
-  <link rel="stylesheet" href="/static/styles.css" />
-  <link rel="stylesheet" href="/static/workspace.css" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261128-upload2" />
+  <link rel="stylesheet" href="/static/workspace.css?v=20261128-upload2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
-  <script src="/static/program.js" defer></script>
-  <script src="/static/dashboard.js" defer></script>
-  <script src="/static/audio.js" defer></script>
-  <script src="/static/app.js" defer></script>
+  <script src="/static/program.js?v=20261128-upload2" defer></script>
+  <script src="/static/dashboard.js?v=20261128-upload2" defer></script>
+  <script src="/static/audio.js?v=20261128-upload2" defer></script>
+  <script src="/static/app.js?v=20261128-upload2" defer></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">CoTeach →</a>
@@ -51,9 +51,27 @@
         <div id="analyze-form-host">
         <form id="analyze-form" class="card form-card">
           <div class="section-heading"><h2 data-di18n="newLesson"></h2><i data-lucide="file-text"></i></div>
-          <div class="material-switch" role="group"><button type="button" id="mode-file" aria-pressed="true"><i data-lucide="upload"></i><span data-di18n="uploadTab"></span></button><button type="button" id="mode-text" aria-pressed="false"><i data-lucide="align-left"></i><span data-di18n="textTab"></span></button><button type="button" id="mode-audio" aria-pressed="false"><i data-lucide="audio-lines"></i><span data-ai18n="audioTab"></span></button></div>
-          <div id="audio-panel" class="hidden"><div class="dropzone"><i data-lucide="audio-lines"></i><strong data-ai18n="uploadTitle"></strong><p data-ai18n="formats"></p><label class="btn ghost file-picker"><span data-di18n="chooseFile"></span><input id="audio-file" type="file" accept=".mp3,.wav,.m4a,.ogg,.flac" /></label></div><div id="audio-preview" class="hidden"><div class="selected-file"><span id="audio-filename"></span><button type="button" class="text-button" id="audio-remove" data-di18n="removeFile"></button></div><audio id="audio-player" controls preload="metadata"></audio></div><p class="audio-explainer" data-ai18n="explainer"></p><label class="consent-label"><input id="audio-consent" type="checkbox" /><span data-ai18n="consent"></span></label></div>
-          <div id="upload-panel"><div class="dropzone" id="dropzone"><i data-lucide="cloud-upload"></i><strong data-di18n="dropTitle"></strong><p data-di18n="formats"></p><label class="btn ghost file-picker"><span data-di18n="chooseFile"></span><input id="material-file" name="file" type="file" accept=".txt,.md,.docx,.pdf,.pptx,text/plain" /></label></div><div id="selected-file" class="selected-file hidden"><i data-lucide="file-check"></i><span id="selected-file-name"></span><button type="button" id="remove-file" class="text-button" data-di18n="removeFile"></button></div></div>
+          <div class="material-switch" role="group"><button type="button" id="mode-file" aria-pressed="true"><i data-lucide="upload"></i><span data-di18n="uploadTab">Загрузить файл</span></button><button type="button" id="mode-text" aria-pressed="false"><i data-lucide="align-left"></i><span data-di18n="textTab">Вставить текст</span></button><button type="button" id="mode-audio" aria-pressed="false"><i data-lucide="audio-lines"></i><span data-ai18n="audioTab">Аудиоурок</span></button></div>
+          <div id="audio-panel" class="hidden">
+            <label class="dropzone" id="audio-dropzone">
+              <i data-lucide="audio-lines"></i>
+              <strong id="audio-upload-title" data-ai18n="uploadTitle">Загрузите аудиозапись урока</strong>
+              <p data-ai18n="formats">MP3, WAV, M4A, OGG, FLAC · до 14 МБ и 60 минут</p>
+              <span class="btn ghost file-picker" data-di18n="chooseFile" aria-hidden="true">Выбрать файл</span>
+              <input id="audio-file" type="file" accept=".mp3,.wav,.m4a,.ogg,.flac" aria-labelledby="audio-upload-title" />
+            </label>
+            <div id="audio-preview" class="hidden"><div class="selected-file"><span id="audio-filename"></span><button type="button" class="text-button" id="audio-remove" data-di18n="removeFile"></button></div><audio id="audio-player" controls preload="metadata"></audio></div><p class="audio-explainer" data-ai18n="explainer"></p><label class="consent-label"><input id="audio-consent" type="checkbox" /><span data-ai18n="consent"></span></label>
+          </div>
+          <div id="upload-panel">
+            <label class="dropzone" id="dropzone">
+              <i data-lucide="cloud-upload"></i>
+              <strong id="material-upload-title" data-di18n="dropTitle">Перетащите сюда материал урока</strong>
+              <p data-di18n="formats">PDF, DOCX, PPTX, TXT или MD · до 20 МБ</p>
+              <span class="btn ghost file-picker" data-di18n="chooseFile" aria-hidden="true">Выбрать файл</span>
+              <input id="material-file" name="file" type="file" accept=".txt,.md,.docx,.pdf,.pptx,text/plain" aria-labelledby="material-upload-title" />
+            </label>
+            <div id="selected-file" class="selected-file hidden"><i data-lucide="file-check"></i><span id="selected-file-name"></span><button type="button" id="remove-file" class="text-button" data-di18n="removeFile"></button></div>
+          </div>
           <label class="block hidden" id="text-panel"><span data-i18n="materialText"></span><textarea id="material-text" name="text" rows="7" spellcheck="true"></textarea></label>
           <div class="grid">
             <label>
