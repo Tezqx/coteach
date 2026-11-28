@@ -239,12 +239,13 @@ function applyLanguage() {
   if (typeof applyProgramLanguage === "function") applyProgramLanguage();
   applyDashboardLanguage();
   applyAudioLanguage();
+  applyAccountLanguage();
   refreshIcons();
 }
 
 function setView(name) {
-  if (!["home", "analyze", "progress", "program"].includes(name)) name = "home";
-  ["home", "analyze", "progress", "program"].forEach((view) => {
+  if (!["home", "analyze", "progress", "program", "profile"].includes(name)) name = "home";
+  ["home", "analyze", "progress", "program", "profile"].forEach((view) => {
     $(`view-${view}`).classList.toggle("hidden", name !== view);
     $(`tab-${view}`).classList.toggle("is-active", name === view);
     if (name === view) $(`tab-${view}`).setAttribute("aria-current", "page");
@@ -252,6 +253,7 @@ function setView(name) {
   });
   $(name === "home" ? "home-form-host" : "analyze-form-host").appendChild($("analyze-form"));
   if (name === "home") loadDashboard();
+  if (name === "profile") loadProfile();
   localStorage.setItem("coteach.view", name);
   window.scrollTo({ top: 0, behavior: "instant" });
 }
@@ -566,6 +568,7 @@ function init() {
   setView(initialView);
   if (initialView === "program") enterProgramView();
   if (initialView === "progress" && savedName) loadProgress();
+  bindAccount();
 }
 
-init();
+startAccounts(init);

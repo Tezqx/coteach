@@ -86,7 +86,12 @@ class MetricsTests(unittest.TestCase):
 
 class ApiTests(unittest.TestCase):
     def setUp(self):
-        self.client = TestClient(app)
+        self.client = TestClient(app, headers={"X-CoTeach-Request": "1"})
+        import secrets
+        login = "audio_" + secrets.token_hex(5)
+        with patch("app.accounts.throttle"):
+            response = self.client.post("/api/auth/register", json={"username": login, "email": login+"@example.com", "display_name": "Audio Test", "password": "Test-only-password-123"})
+        self.assertEqual(response.status_code, 200, response.text)
         self.fields = {"teacher_name": "Audio Test", "subject": "Математика", "grade": "7", "language": "ru", "audio_consent": "true"}
 
     def post_audio(self, fields=None):

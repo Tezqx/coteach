@@ -490,8 +490,9 @@ def get_program(program_id: int) -> dict[str, Any] | None:
     with connect() as conn:
         row = conn.execute(
             """
-            SELECT p.*, t.name AS teacher_name
+            SELECT p.*, COALESCE(a.display_name, t.name) AS teacher_name
             FROM programs p JOIN teachers t ON t.id = p.teacher_id
+            LEFT JOIN accounts a ON a.teacher_id = t.id
             WHERE p.id = ?
             """,
             (program_id,),

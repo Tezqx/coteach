@@ -10,6 +10,69 @@ pinned: false
 
 # CoTeach
 
+## Private accounts, profile and game ranks
+
+The site now requires an account for lesson analysis, history, audio and programs.
+Register with a unique username, email, display name and an 8–128 character password;
+sign in using either username or email. Usernames and emails are case insensitive.
+Email is a login identifier; email verification and password recovery are not yet implemented.
+Passwords use salted PBKDF2-SHA256 (600,000 iterations). Revocable, random sessions
+are stored as SHA-256 token hashes in the database. Cookies are HttpOnly,
+SameSite=Lax and Secure on HTTPS/Render. “Remember me” retains a session for
+30 days; otherwise the cookie is browser-session scoped with a 12-hour server
+expiry. Logout revokes the session. “Add account” opens another login/registration
+screen and allows returning to the current account before signing into another.
+
+The profile includes a 12-week activity calendar/bar chart, lesson score chart,
+practice days, streak and completed programs. Activity counts completed analyses
+and submitted program weeks, not logins. Dates use the current browser timezone
+offset (historical daylight-saving shifts are not reconstructed).
+
+Ranking uses all distinct reviewed lesson materials, including program weeks:
+
+```text
+N = number of unique reviewed lesson materials
+A = arithmetic mean of their latest completed review scores
+experience = 0.6 + 0.4 * min(N / 20, 1)
+rating = 25 * A * experience
+```
+
+The first 5 unique lessons are calibration. Ranks after calibration are
+Начинающий (0–25), Практикант (>25–<40), Доцент (40–<50), Учитель (50–<65),
+Профессор (65–<80), Академик (80–<95), Легенда CoTeach (95–100).
+The current rank can move with the rating; historically unlocked badges stay in
+the collection. Exact duplicates are recognized by normalized text, subject and
+grade. A re-review updates that material's score without increasing N. This is
+exact-content deduplication, not semantic plagiarism detection. For example, 1.0
+and 4.0 average to 2.5 and remain in calibration; 20 unique lessons averaging
+3.8 produce a rating of 95. Ranks are game achievements, not qualifications.
+
+Tables `accounts`, `account_sessions` and `account_throttle` are added
+automatically, without removing existing lesson data. Legacy history stored
+only by teacher name is preserved but **not automatically claimed by a matching
+display name**; an administrator must verify ownership before migrating it to an
+account. New accounts receive private teacher identities even if their display
+names match. All analysis/program reads and writes check authenticated ownership.
+
+**Render persistence:** configure a durable PostgreSQL `DATABASE_URL`, or mount a
+persistent disk and set `DB_PATH` to a file on it. SQLite on Render's ephemeral
+filesystem does not preserve accounts, sessions or lesson history across
+redeploys. Adding login does not make that filesystem durable. No Render secrets
+are stored in this repository.
+
+For API integrations: authenticate at `POST /api/auth/login` or
+`POST /api/auth/register`, retain the returned session cookie, and send
+`X-CoTeach-Request: 1` on POST requests. Cross-origin browser writes are rejected.
+`GET /api/auth/me` returns the signed-in account; `POST /api/auth/logout` revokes
+it. `GET /api/profile?timezone_offset=60` returns activity, mean score,
+calibration, rating and badge unlocks. `teacher_name` on legacy API requests is
+accepted for compatibility but cannot select another user's data. Existing
+ChatGPT Actions require updating their authentication integration; anonymous
+access to teacher history is intentionally removed.
+
+Security references: [OWASP password storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html),
+[OWASP session management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
 ## Teacher workspace and audio lesson insights
 
 The home screen brings together lesson upload, the current growth-program task,
@@ -37,9 +100,8 @@ demo mode does not fabricate metrics for uploaded recordings.
 
 Source audio is processed in memory and is not persisted by CoTeach. Transcript,
 AI observations and calculated metrics are saved in the existing analysis JSON;
-no database migration is required. The current app identifies history by teacher
-name, **not authenticated accounts**: use non-sensitive test recordings until
-private account access is implemented. The upload form explains provider transfer
+no analysis-table migration is required. History is private to the signed-in
+account. The upload form explains provider transfer
 and requires explicit permission before submission. AI diarization, timestamps
 and question classifications are estimates; check them against the recording.
 

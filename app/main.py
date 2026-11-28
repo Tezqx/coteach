@@ -18,6 +18,7 @@ load_dotenv(ROOT / ".env")
 
 from . import coach, db, program as growth
 from . import audio
+from . import accounts, account_routes
 from .extract import ExtractionError, extract_text
 from .schemas import RUBRIC_CRITERIA, AnalyzeRequest, ProgramStartRequest
 
@@ -31,6 +32,7 @@ app = FastAPI(
     description="AI professional growth coach for teachers in Kazakhstan",
     version="0.1.0",
 )
+account_routes.install(app)
 
 
 def resolve_logo() -> Path | None:
@@ -90,7 +92,7 @@ async def analyze(request: Request):
             detail="Please paste lesson text or upload a .txt, .docx, .pdf, or .pptx file.",
         )
 
-    teacher = db.get_or_create_teacher(payload.teacher_name)
+    teacher = accounts.teacher(request)
     history = db.get_recent_analyses(teacher["id"], limit=3)
     try:
         feedback = coach.analyze_material(
@@ -138,13 +140,11 @@ async def analyze(request: Request):
 
 
 @app.get("/api/progress")
-def progress(teacher_name: str) -> dict:
-    name = (teacher_name or "").strip()
-    if not name:
-        raise HTTPException(status_code=400, detail="teacher_name is required")
-    result = db.get_progress(name)
+def progress(request: Request, teacher_name: str = "") -> dict:
+    result = db.get_progress(accounts.teacher_key(request))
     if result is None:
         raise HTTPException(status_code=404, detail="No teacher found with that name.")
+    result["teacher"]["name"] = accounts.current(request)["display_name"]
     return result
 
 
@@ -180,7 +180,7 @@ async def analyze_audio(request: Request):
         if not observation.segments or not any(s.text.strip() for s in observation.segments):
             raise HTTPException(status_code=422, detail="audio_no_speech")
         text = audio.transcript_text(observation)
-        teacher = db.get_or_create_teacher(payload.teacher_name)
+        teacher = accounts.teacher(request)
         feedback = await run_in_threadpool(
             coach.analyze_material, teacher_name=teacher["name"], language=payload.language,
             subject=payload.subject, grade=payload.grade, material_type="transcript", text=text,
@@ -195,14 +195,18 @@ async def analyze_audio(request: Request):
     material_id = db.insert_material(teacher_id=teacher["id"], material_type="transcript", subject=payload.subject,
         grade=payload.grade, language=payload.language, text=text, filename=filename)
     analysis_id = db.insert_analysis(teacher_id=teacher["id"], material_id=material_id, language=payload.language, feedback=feedback)
-    return {**db.get_analysis(analysis_id), "demo_mode": False}
+    result = db.get_analysis(analysis_id)
+    result["teacher_name"] = teacher["name"]
+    return {**result, "demo_mode": False}
 
 
 @app.get("/api/analyses/{analysis_id}")
-def get_analysis(analysis_id: int) -> dict:
+def get_analysis(analysis_id: int, request: Request) -> dict:
+    accounts.owned_analysis(request, analysis_id)
     row = db.get_analysis(analysis_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Analysis not found.")
+    row["teacher_name"] = accounts.current(request)["display_name"]
     return row
 
 
@@ -271,7 +275,7 @@ async def start_program(request: Request):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    teacher = db.get_or_create_teacher(payload.teacher_name)
+    teacher = accounts.teacher(request)
     latest = db.get_latest_analysis(teacher["id"])
     focus = list(payload.focus_criteria)
     focus_source = "teacher" if focus else "coach"
@@ -313,17 +317,14 @@ async def start_program(request: Request):
 
 
 @app.get("/api/programs")
-def list_programs(teacher_name: str) -> dict:
-    name = (teacher_name or "").strip()
-    if not name:
-        raise HTTPException(status_code=400, detail="teacher_name is required")
-    programs = db.list_programs(name)
+def list_programs(request: Request, teacher_name: str = "") -> dict:
+    programs = db.list_programs(accounts.teacher_key(request))
     return {"programs": programs or []}
 
 
 @app.get("/api/programs/{program_id}")
-def get_program(program_id: int) -> dict:
-    program = db.get_program(program_id)
+def get_program(program_id: int, request: Request) -> dict:
+    program = accounts.own(request, db.get_program(program_id))
     if program is None:
         raise HTTPException(status_code=404, detail="Program not found.")
     return _program_view(program)
@@ -331,7 +332,7 @@ def get_program(program_id: int) -> dict:
 
 @app.post("/api/programs/{program_id}/weeks")
 async def submit_week(program_id: int, request: Request):
-    program = db.get_program(program_id)
+    program = accounts.own(request, db.get_program(program_id))
     if program is None:
         raise HTTPException(status_code=404, detail="Program not found.")
     week_number = len(program["submissions"]) + 1
@@ -387,8 +388,8 @@ async def submit_week(program_id: int, request: Request):
 
 
 @app.post("/api/programs/{program_id}/report")
-def regenerate_report(program_id: int) -> dict:
-    program = db.get_program(program_id)
+def regenerate_report(program_id: int, request: Request) -> dict:
+    program = accounts.own(request, db.get_program(program_id))
     if program is None:
         raise HTTPException(status_code=404, detail="Program not found.")
     if len(program["submissions"]) < program["weeks"]:

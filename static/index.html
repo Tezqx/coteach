@@ -5,16 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CoTeach</title>
   <link rel="icon" href="/brand/favicon.png" type="image/png" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261128-upload2" />
-  <link rel="stylesheet" href="/static/workspace.css?v=20261128-upload2" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261128-accounts1" />
+  <link rel="stylesheet" href="/static/workspace.css?v=20261128-accounts1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
-  <script src="/static/program.js?v=20261128-upload2" defer></script>
-  <script src="/static/dashboard.js?v=20261128-upload2" defer></script>
-  <script src="/static/audio.js?v=20261128-upload2" defer></script>
-  <script src="/static/app.js?v=20261128-upload2" defer></script>
+  <script src="/static/program.js?v=20261128-accounts1" defer></script>
+  <script src="/static/dashboard.js?v=20261128-accounts1" defer></script>
+  <script src="/static/audio.js?v=20261128-accounts1" defer></script>
+  <script src="/static/accounts.js?v=20261128-accounts1" defer></script>
+  <script src="/static/app.js?v=20261128-accounts1" defer></script>
 </head>
-<body>
+<body class="session-pending">
+  <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
+    <div class="auth-story"><a class="wordmark" href="/">🍎 CoTeach</a><span class="eyebrow" data-acopy="welcomeEyebrow"></span><h1 data-acopy="welcome"></h1><p data-acopy="welcomeText"></p><div class="auth-story-note"><i data-lucide="sprout"></i><span data-acopy="welcomeNote"></span></div></div>
+    <div class="auth-card">
+      <div class="auth-languages"><button type="button" data-auth-lang="kk">Қаз</button><button type="button" data-auth-lang="ru">Рус</button><button type="button" data-auth-lang="en">Eng</button></div>
+      <div class="auth-tabs"><button type="button" id="auth-login-tab" data-acopy="login" aria-pressed="true"></button><button type="button" id="auth-register-tab" data-acopy="register" aria-pressed="false"></button></div>
+      <h2 id="auth-title" data-acopy="loginTitle"></h2><p class="auth-subtitle" data-acopy="loginText"></p>
+      <form id="auth-form">
+        <div id="register-fields" class="hidden"><label><span data-acopy="displayName"></span><input id="auth-name" autocomplete="name" maxlength="100" /></label><label><span data-acopy="username"></span><input id="auth-username" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9_][a-zA-Z0-9_.-]{2,31}" /><small data-acopy="usernameHint"></small></label><label><span data-acopy="email"></span><input id="auth-email" type="email" autocomplete="email" maxlength="254" /></label></div>
+        <label id="login-identifier-field"><span data-acopy="identifier"></span><input id="auth-identifier" autocomplete="username" maxlength="254" required /></label>
+        <label><span data-acopy="password"></span><input id="auth-password" type="password" autocomplete="current-password" maxlength="128" required /><small id="password-hint" class="hidden" data-acopy="passwordHint"></small></label>
+        <label class="remember-label"><input type="checkbox" id="auth-remember" /><span data-acopy="remember"></span></label>
+        <p class="auth-remember-note" data-acopy="rememberNote"></p><p id="auth-error" class="error hidden" role="alert"></p>
+        <button class="btn primary" type="submit" id="auth-submit" data-acopy="login"></button><button class="text-button hidden" type="button" id="auth-cancel" data-acopy="backToAccount"></button>
+      </form>
+    </div>
+  </section>
   <a href="#main-content" class="skip-link">CoTeach →</a>
   <aside class="sidebar">
     <a class="wordmark" href="#home" aria-label="CoTeach"><i data-lucide="apple"></i>CoTeach</a>
@@ -24,7 +41,9 @@
       <button type="button" id="tab-analyze" data-view="analyze"><i data-lucide="file-plus-2"></i><span data-i18n="tabAnalyze"></span></button>
       <button type="button" id="tab-progress" data-view="progress"><i data-lucide="chart-no-axes-combined"></i><span data-di18n="lessons"></span></button>
       <button type="button" id="tab-program" data-view="program"><i data-lucide="sprout"></i><span data-di18n="program"></span></button>
+      <button type="button" id="tab-profile" data-view="profile"><i data-lucide="user-round"></i><span data-acopy="profile"></span></button>
     </nav>
+    <div class="account-actions"><button type="button" id="account-add"><i data-lucide="user-plus"></i><span data-acopy="addAccount"></span></button><button type="button" id="account-logout"><i data-lucide="log-out"></i><span data-acopy="logout"></span></button></div>
     <div class="sidebar-bottom"><div class="profile-avatar" id="profile-avatar">C</div><div><strong id="profile-name"></strong><small data-di18n="personalSpace"></small></div></div>
   </aside>
   <div class="page">
@@ -40,6 +59,7 @@
     <div id="demo-banner" class="banner hidden" role="status"></div>
 
     <main id="main-content">
+      <section id="view-profile" class="view hidden"><div class="page-heading"><span class="eyebrow" data-acopy="yourPractice"></span><h1 data-acopy="profile"></h1><p data-acopy="profileIntro"></p></div><p id="profile-error" class="error hidden" role="alert"></p><div id="profile-content" aria-live="polite"></div></section>
       <section id="view-home" class="view hidden">
         <div class="page-heading"><span class="eyebrow" data-di18n="yourSpace"></span><h1 data-di18n="headline"></h1><p data-di18n="intro"></p></div>
         <div class="dashboard-grid"><div id="home-form-host"></div><aside class="dashboard-aside"><div id="home-program" class="card growth-card" aria-live="polite"></div><div class="card coach-tip"><span class="eyebrow"><i data-lucide="sparkles"></i> <span data-di18n="coachTip"></span></span><p id="home-tip"></p></div></aside></div>
