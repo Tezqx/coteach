@@ -51,6 +51,9 @@ def init_db():
     with db.connect() as conn:
         for statement in statements:
             conn.execute(statement)
+        if conn.pg:
+            for table in ("accounts", "account_sessions", "account_throttle"):
+                conn.execute(f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY')
 
 
 def hash_password(password: str, salt: bytes | None = None) -> str:

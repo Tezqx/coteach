@@ -209,6 +209,11 @@ def init_db() -> None:
         if conn.pg:
             for statement in _statements(script):
                 conn.raw.execute(statement)
+            # Supabase exposes public-schema tables through its Data API. Only
+            # our server's table-owner connection may access these private rows;
+            # no anonymous or Supabase client policies are granted.
+            for table in ("teachers", "materials", "analyses", "programs", "program_weeks"):
+                conn.execute(f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY')
         else:
             conn.raw.executescript(script)
 

@@ -37,6 +37,7 @@ function applyAccountLanguage() {
   document.querySelectorAll("[data-auth-lang]").forEach(btn => btn.classList.toggle("is-active", btn.dataset.authLang === state.lang));
   if (accountState.user) {
     ["teacher-name", "progress-name", "p-name"].forEach(id => { $(id).readOnly = true; $(id).title = i.accountOnly; });
+    $("tab-profile").setAttribute("aria-label", `${i.profile}: ${accountState.user.display_name}`);
     if (!$("view-profile").classList.contains("hidden")) loadProfile();
   }
 }

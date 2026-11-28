@@ -17,8 +17,10 @@ svg { width: 21px; height: 21px; flex-shrink: 0; }
 .sidebar-nav button { display: flex; gap: 12px; align-items: center; text-align: left; border: 0; border-radius: 10px; background: transparent; padding: 13px 14px; font-size: 14px; cursor: pointer; min-height: 48px; }
 .sidebar-nav button:hover { background: #efefea; }
 .sidebar-nav button.is-active { background: #dfeee8; color: #095e54; font-weight: 650; }
-.sidebar-bottom { margin-top: auto; border-top: 1px solid var(--line); padding: 23px 8px 0; display: flex; gap: 11px; align-items: center; min-width: 0; }
-.sidebar-bottom > div:last-child { min-width: 0; }
+.sidebar-bottom { margin-top: auto; border: 0; border-top: 1px solid var(--line); padding: 18px 8px; display: flex; gap: 11px; align-items: center; min-width: 0; width: 100%; background: transparent; text-align: left; cursor: pointer; color: var(--ink); border-radius: 0 0 10px 10px; }
+.sidebar-bottom .profile-details { flex: 1; min-width: 0; }
+.sidebar-bottom > svg { width: 16px; color: var(--muted); }
+.sidebar-bottom:hover, .sidebar-bottom.is-active { background: #e7f1e9; }
 .sidebar-bottom strong { display: block; overflow-wrap: anywhere; font-size: 14px; }
 .sidebar-bottom small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
 .profile-avatar { flex-shrink: 0; width: 41px; height: 41px; border-radius: 50%; background: var(--teal); color: white; display: grid; place-items: center; font-size: 18px; }
@@ -268,11 +270,15 @@ input[readonly] { background: #f5f7f1; color: #5e7066; }
 .activity-chart-wrap { position: relative; height: 230px; margin-top: 24px; }
 @media (max-width: 950px) { .auth-screen { gap: 35px; padding: 35px; } .auth-story .wordmark { margin-bottom: 50px; } }
 @media (max-width: 700px) {
-  .sidebar-nav { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .sidebar-nav { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .sidebar-nav button { font-size: 9px; }
   .account-actions { margin-top: 9px; padding: 0; flex-direction: row; justify-content: flex-end; gap: 6px; }
   .account-actions button { padding: 6px; font-size: 10px; }
   .account-actions svg { width: 13px; }
+  .sidebar-bottom { display: flex; margin-top: 10px; padding: 10px 6px 3px; }
+  .sidebar-bottom .profile-avatar { width: 32px; height: 32px; font-size: 14px; }
+  .sidebar-bottom strong { font-size: 12px; }
+  .sidebar-bottom small { font-size: 10px; }
   .auth-screen { grid-template-columns: 1fr; gap: 25px; padding: 25px 18px; }
   .auth-story .wordmark { margin-bottom: 20px; font-size: 25px; }
   .auth-story h1 { font-size: 30px; margin: 10px 0; }

@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CoTeach</title>
   <link rel="icon" href="/brand/favicon.png" type="image/png" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261128-accounts1" />
-  <link rel="stylesheet" href="/static/workspace.css?v=20261128-accounts1" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261128-database1" />
+  <link rel="stylesheet" href="/static/workspace.css?v=20261128-database1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
-  <script src="/static/program.js?v=20261128-accounts1" defer></script>
-  <script src="/static/dashboard.js?v=20261128-accounts1" defer></script>
-  <script src="/static/audio.js?v=20261128-accounts1" defer></script>
-  <script src="/static/accounts.js?v=20261128-accounts1" defer></script>
-  <script src="/static/app.js?v=20261128-accounts1" defer></script>
+  <script src="/static/program.js?v=20261128-database1" defer></script>
+  <script src="/static/dashboard.js?v=20261128-database1" defer></script>
+  <script src="/static/audio.js?v=20261128-database1" defer></script>
+  <script src="/static/accounts.js?v=20261128-database1" defer></script>
+  <script src="/static/app.js?v=20261128-database1" defer></script>
 </head>
 <body class="session-pending">
   <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
@@ -41,10 +41,9 @@
       <button type="button" id="tab-analyze" data-view="analyze"><i data-lucide="file-plus-2"></i><span data-i18n="tabAnalyze"></span></button>
       <button type="button" id="tab-progress" data-view="progress"><i data-lucide="chart-no-axes-combined"></i><span data-di18n="lessons"></span></button>
       <button type="button" id="tab-program" data-view="program"><i data-lucide="sprout"></i><span data-di18n="program"></span></button>
-      <button type="button" id="tab-profile" data-view="profile"><i data-lucide="user-round"></i><span data-acopy="profile"></span></button>
     </nav>
     <div class="account-actions"><button type="button" id="account-add"><i data-lucide="user-plus"></i><span data-acopy="addAccount"></span></button><button type="button" id="account-logout"><i data-lucide="log-out"></i><span data-acopy="logout"></span></button></div>
-    <div class="sidebar-bottom"><div class="profile-avatar" id="profile-avatar">C</div><div><strong id="profile-name"></strong><small data-di18n="personalSpace"></small></div></div>
+    <button type="button" class="sidebar-bottom" id="tab-profile" data-view="profile" aria-controls="view-profile"><span class="profile-avatar" id="profile-avatar">C</span><span class="profile-details"><strong id="profile-name"></strong><small data-di18n="personalSpace"></small></span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
   </aside>
   <div class="page">
     <header class="topbar">
