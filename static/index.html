@@ -6,44 +6,55 @@
   <title>CoTeach</title>
   <link rel="icon" href="/brand/favicon.png" type="image/png" />
   <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="/static/workspace.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
   <script src="/static/program.js" defer></script>
+  <script src="/static/dashboard.js" defer></script>
+  <script src="/static/audio.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">CoTeach →</a>
+  <aside class="sidebar">
+    <a class="wordmark" href="#home" aria-label="CoTeach"><i data-lucide="apple"></i>CoTeach</a>
+    <p class="sidebar-caption" data-di18n="workspace"></p>
+    <nav class="sidebar-nav" aria-label="CoTeach">
+      <button type="button" id="tab-home" data-view="home"><i data-lucide="house"></i><span data-di18n="home"></span></button>
+      <button type="button" id="tab-analyze" data-view="analyze"><i data-lucide="file-plus-2"></i><span data-i18n="tabAnalyze"></span></button>
+      <button type="button" id="tab-progress" data-view="progress"><i data-lucide="chart-no-axes-combined"></i><span data-di18n="lessons"></span></button>
+      <button type="button" id="tab-program" data-view="program"><i data-lucide="sprout"></i><span data-di18n="program"></span></button>
+    </nav>
+    <div class="sidebar-bottom"><div class="profile-avatar" id="profile-avatar">C</div><div><strong id="profile-name"></strong><small data-di18n="personalSpace"></small></div></div>
+  </aside>
   <div class="page">
-    <header class="hero">
-      <div class="hero-media" aria-hidden="true">
-        <img src="/brand/hero_v1.jpg" alt="" />
-      </div>
-      <div class="hero-content">
-        <div class="brand">
-          <div class="brand-text">
-            <h1 class="sr-only">CoTeach</h1>
-            <div class="logo-crop"><img class="logo" src="/brand/logo.jpg" alt="CoTeach" /></div>
-            <p class="tagline" data-i18n="tagline"></p>
-          </div>
-        </div>
+    <header class="topbar">
+      <div><strong id="greeting"></strong><p data-di18n="tagline"></p></div>
         <div class="lang-switch" role="group" aria-label="Language">
           <button type="button" data-set-lang="kk">Қаз</button>
           <button type="button" data-set-lang="ru">Рус</button>
           <button type="button" data-set-lang="en">Eng</button>
         </div>
-      </div>
     </header>
 
     <div id="demo-banner" class="banner hidden" role="status"></div>
 
-    <nav class="tabs" role="tablist">
-      <button type="button" id="tab-analyze" class="tab is-active" data-view="analyze" role="tab"></button>
-      <button type="button" id="tab-progress" class="tab" data-view="progress" role="tab"></button>
-      <button type="button" id="tab-program" class="tab" data-view="program" role="tab"></button>
-    </nav>
-
-    <main>
+    <main id="main-content">
+      <section id="view-home" class="view hidden">
+        <div class="page-heading"><span class="eyebrow" data-di18n="yourSpace"></span><h1 data-di18n="headline"></h1><p data-di18n="intro"></p></div>
+        <div class="dashboard-grid"><div id="home-form-host"></div><aside class="dashboard-aside"><div id="home-program" class="card growth-card" aria-live="polite"></div><div class="card coach-tip"><span class="eyebrow"><i data-lucide="sparkles"></i> <span data-di18n="coachTip"></span></span><p id="home-tip"></p></div></aside></div>
+        <section class="overview-section"><div class="section-heading"><h2 data-di18n="progressTitle"></h2><button type="button" class="text-button" id="home-all" data-di18n="allLessons"></button></div><div id="home-stats" class="stats-grid" aria-live="polite"></div></section>
+        <section class="overview-section"><div class="section-heading"><h2 data-di18n="recent"></h2><button type="button" class="text-button" id="home-refresh"><i data-lucide="refresh-cw"></i><span data-di18n="refresh"></span></button></div><p id="home-error" class="error hidden" role="alert"></p><div id="home-recent" aria-live="polite"></div></section>
+      </section>
       <section id="view-analyze" class="view">
+        <div class="page-heading"><span class="eyebrow" data-di18n="oneStep"></span><h1 data-i18n="tabAnalyze"></h1><p data-di18n="intro"></p></div>
+        <div id="analyze-form-host">
         <form id="analyze-form" class="card form-card">
+          <div class="section-heading"><h2 data-di18n="newLesson"></h2><i data-lucide="file-text"></i></div>
+          <div class="material-switch" role="group"><button type="button" id="mode-file" aria-pressed="true"><i data-lucide="upload"></i><span data-di18n="uploadTab"></span></button><button type="button" id="mode-text" aria-pressed="false"><i data-lucide="align-left"></i><span data-di18n="textTab"></span></button><button type="button" id="mode-audio" aria-pressed="false"><i data-lucide="audio-lines"></i><span data-ai18n="audioTab"></span></button></div>
+          <div id="audio-panel" class="hidden"><div class="dropzone"><i data-lucide="audio-lines"></i><strong data-ai18n="uploadTitle"></strong><p data-ai18n="formats"></p><label class="btn ghost file-picker"><span data-di18n="chooseFile"></span><input id="audio-file" type="file" accept=".mp3,.wav,.m4a,.ogg,.flac" /></label></div><div id="audio-preview" class="hidden"><div class="selected-file"><span id="audio-filename"></span><button type="button" class="text-button" id="audio-remove" data-di18n="removeFile"></button></div><audio id="audio-player" controls preload="metadata"></audio></div><p class="audio-explainer" data-ai18n="explainer"></p><label class="consent-label"><input id="audio-consent" type="checkbox" /><span data-ai18n="consent"></span></label></div>
+          <div id="upload-panel"><div class="dropzone" id="dropzone"><i data-lucide="cloud-upload"></i><strong data-di18n="dropTitle"></strong><p data-di18n="formats"></p><label class="btn ghost file-picker"><span data-di18n="chooseFile"></span><input id="material-file" name="file" type="file" accept=".txt,.md,.docx,.pdf,.pptx,text/plain" /></label></div><div id="selected-file" class="selected-file hidden"><i data-lucide="file-check"></i><span id="selected-file-name"></span><button type="button" id="remove-file" class="text-button" data-di18n="removeFile"></button></div></div>
+          <label class="block hidden" id="text-panel"><span data-i18n="materialText"></span><textarea id="material-text" name="text" rows="7" spellcheck="true"></textarea></label>
           <div class="grid">
             <label>
               <span data-i18n="teacherName"></span>
@@ -67,25 +78,19 @@
               </select>
             </label>
           </div>
-          <label class="block">
-            <span data-i18n="materialText"></span>
-            <textarea id="material-text" name="text" rows="14" spellcheck="true"></textarea>
-          </label>
-          <label class="block file-label">
-            <span data-i18n="upload"></span>
-            <input id="material-file" name="file" type="file" accept=".txt,.md,.docx,.pdf,.pptx,text/plain" />
-          </label>
           <div class="form-actions">
             <button type="submit" id="submit-btn" class="btn primary"></button>
-            <p id="form-error" class="error hidden"></p>
+            <p id="form-error" class="error hidden" role="alert"></p>
           </div>
+          <p class="form-note" data-di18n="supportNote"></p>
         </form>
-
+        </div>
         <div id="status" class="status hidden" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="status-text"></span></div>
         <div id="feedback" class="feedback hidden"></div>
       </section>
 
       <section id="view-progress" class="view hidden">
+        <div class="page-heading"><span class="eyebrow" data-di18n="yourGrowth"></span><h1 data-di18n="lessons"></h1><p data-di18n="historyIntro"></p></div>
         <form id="progress-form" class="card form-card inline">
           <label>
             <span data-i18n="teacherName"></span>
@@ -105,6 +110,7 @@
       </section>
 
       <section id="view-program" class="view hidden">
+        <div class="page-heading"><span class="eyebrow" data-di18n="yourGrowth"></span><h1 data-di18n="program"></h1><p data-di18n="programIntro"></p></div>
         <div id="program-home">
           <div class="card program-intro">
             <div class="accent-bar"></div>

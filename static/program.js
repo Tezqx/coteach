@@ -271,7 +271,7 @@ function applyProgramLanguage() {
   const goal = $("p-goal");
   if (goal) goal.placeholder = i.goalPlaceholder;
   const tab = $("tab-program");
-  if (tab) tab.textContent = i.tabProgram;
+  if (tab) tab.querySelector("span").textContent = i.tabProgram;
   renderFocusOptions();
   if (prog.view) renderProgram(prog.view);
   else if ($("program-list") && $("program-list").dataset.loaded) loadPrograms();

@@ -10,6 +10,56 @@ pinned: false
 
 # CoTeach
 
+## Teacher workspace and audio lesson insights
+
+The home screen brings together lesson upload, the current growth-program task,
+recent reviews and progress from saved analyses. The sidebar opens analysis,
+lesson history with a score chart, and the existing multi-week growth program.
+All interface screens support Russian, Kazakh and English and adapt to mobile.
+
+Choose **Audio lesson / Аудиоурок / Аудиосабақ** in the lesson form to upload
+MP3, WAV, M4A, OGG or FLAC (up to **14 MiB, 60 minutes**). Video is not accepted.
+The result includes a timestamped transcript, estimated teacher/student/unknown
+speech shares, open/closed teacher questions with quotes, a speech timeline, and
+independent-work duration only when explicit activity boundaries are identified.
+Shares use recognized speech time; silence is reported separately. Overlapping
+teacher/student speech is counted once as unknown. Missing activity evidence is
+shown as **not determined**, never invented as zero minutes.
+
+Audio uses the existing `LLM_PROVIDER` and API key on Render. For Gemini,
+`AUDIO_MODEL` optionally overrides `LLM_MODEL` for native audio transcription.
+The OpenAI path uses `AUDIO_TRANSCRIPTION_MODEL` (default
+`gpt-4o-transcribe-diarize`) followed by the configured coaching model. That path
+does not infer independent-work durations from silence. The default OpenAI
+diarization model is scheduled for retirement on February 26, 2027; replace it
+with a model supporting `diarized_json` before then. Audio requires a real key;
+demo mode does not fabricate metrics for uploaded recordings.
+
+Source audio is processed in memory and is not persisted by CoTeach. Transcript,
+AI observations and calculated metrics are saved in the existing analysis JSON;
+no database migration is required. The current app identifies history by teacher
+name, **not authenticated accounts**: use non-sensitive test recordings until
+private account access is implemented. The upload form explains provider transfer
+and requires explicit permission before submission. AI diarization, timestamps
+and question classifications are estimates; check them against the recording.
+
+Validation (no API keys required):
+
+```bash
+python -m unittest discover -s tests -v
+node --check static/app.js
+node --check static/dashboard.js
+node --check static/audio.js
+```
+
+Audio API: `POST /api/analyze-audio` with multipart `file`, `teacher_name`,
+`language`, `subject`, `grade`, and `audio_consent=true`. Returns the same saved
+analysis shape as `/api/analyses/{id}`, with `feedback.audio_analysis`.
+
+Provider references: [Gemini audio](https://ai.google.dev/gemini-api/docs/audio),
+[Gemini generateContent](https://ai.google.dev/api/generate-content),
+[OpenAI transcription and diarization](https://developers.openai.com/api/docs/guides/speech-to-text).
+
 CoTeach is a minimal AI professional growth coach for teachers in Kazakhstan — a structured alternative to CritiSabaq. A teacher pastes a lesson plan, presentation text, transcript, or student work (or uploads a `.txt`, `.docx`, `.pdf`, or `.pptx`). CoTeach returns card-based feedback in Kazakh, Russian, or English: a summary, rubric scores with evidence, strengths, prioritized improvements, micro-actions for the next lesson, a two-week development plan, and a progress note that remembers earlier analyses.
 
 ## Codex Challenge MVP (Амирхан Касымов, школа)

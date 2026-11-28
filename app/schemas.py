@@ -127,6 +127,7 @@ class Feedback(BaseModel):
     micro_actions: list[str] = Field(min_length=1, max_length=2)
     development_plan: DevelopmentPlan
     progress_note: str
+    audio_analysis: dict | None = None
 
     @model_validator(mode="after")
     def all_criteria_present(self) -> "Feedback":

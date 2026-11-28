@@ -10,12 +10,14 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
+from starlette.concurrency import run_in_threadpool
 
 # Load .env before importing db so DB_PATH (if set there) is visible.
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 from . import coach, db, program as growth
+from . import audio
 from .extract import ExtractionError, extract_text
 from .schemas import RUBRIC_CRITERIA, AnalyzeRequest, ProgramStartRequest
 
@@ -144,6 +146,56 @@ def progress(teacher_name: str) -> dict:
     if result is None:
         raise HTTPException(status_code=404, detail="No teacher found with that name.")
     return result
+
+
+@app.post("/api/analyze-audio")
+async def analyze_audio(request: Request):
+    async with request.form(max_files=1, max_fields=8) as form:
+        try:
+            payload = AnalyzeRequest.model_validate({
+                "teacher_name": str(form.get("teacher_name", "")).strip(),
+                "subject": str(form.get("subject", "")).strip(),
+                "grade": str(form.get("grade", "")),
+                "language": str(form.get("language", "ru")),
+                "material_type": "transcript",
+            })
+        except ValidationError as exc:
+            raise HTTPException(status_code=422, detail="audio_fields") from exc
+        if form.get("audio_consent") != "true":
+            raise HTTPException(status_code=400, detail="audio_consent")
+        upload = form.get("file")
+        if not hasattr(upload, "read") or not upload.filename:
+            raise HTTPException(status_code=400, detail="audio_format")
+        filename = Path(upload.filename.replace("\\", "/")).name
+        data = await upload.read(audio.MAX_AUDIO_BYTES + 1)
+    try:
+        mime, duration = audio.inspect_audio(filename, data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if coach.is_demo_mode():
+        raise HTTPException(status_code=503, detail="audio_key_required")
+    try:
+        observation = await run_in_threadpool(audio.observe_audio, data, filename, mime, duration, payload.language)
+        metrics = audio.compute_metrics(observation, duration)
+        if not observation.segments or not any(s.text.strip() for s in observation.segments):
+            raise HTTPException(status_code=422, detail="audio_no_speech")
+        text = audio.transcript_text(observation)
+        teacher = db.get_or_create_teacher(payload.teacher_name)
+        feedback = await run_in_threadpool(
+            coach.analyze_material, teacher_name=teacher["name"], language=payload.language,
+            subject=payload.subject, grade=payload.grade, material_type="transcript", text=text,
+            history=db.get_recent_analyses(teacher["id"], limit=3),
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        # Provider responses can contain credentials or private transcript fragments.
+        raise HTTPException(status_code=502, detail="audio_provider_error") from exc
+    feedback.audio_analysis = {**observation.model_dump(), "metrics": metrics, "provider": coach.provider_name(), "estimated": True}
+    material_id = db.insert_material(teacher_id=teacher["id"], material_type="transcript", subject=payload.subject,
+        grade=payload.grade, language=payload.language, text=text, filename=filename)
+    analysis_id = db.insert_analysis(teacher_id=teacher["id"], material_id=material_id, language=payload.language, feedback=feedback)
+    return {**db.get_analysis(analysis_id), "demo_mode": False}
 
 
 @app.get("/api/analyses/{analysis_id}")

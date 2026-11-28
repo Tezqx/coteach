@@ -209,8 +209,6 @@ function applyLanguage() {
     const key = el.getAttribute("data-i18n");
     if (i[key]) el.textContent = i[key];
   });
-  $("tab-analyze").textContent = i.tabAnalyze;
-  $("tab-progress").textContent = i.tabProgress;
   $("submit-btn").textContent = i.submit;
   $("progress-btn").textContent = i.loadProgress;
   $("demo-banner").textContent = i.demoBanner;
@@ -239,15 +237,23 @@ function applyLanguage() {
 
   if (state.lastResult) renderFeedback(state.lastResult);
   if (typeof applyProgramLanguage === "function") applyProgramLanguage();
+  applyDashboardLanguage();
+  applyAudioLanguage();
   refreshIcons();
 }
 
 function setView(name) {
-  ["analyze", "progress", "program"].forEach((view) => {
+  if (!["home", "analyze", "progress", "program"].includes(name)) name = "home";
+  ["home", "analyze", "progress", "program"].forEach((view) => {
     $(`view-${view}`).classList.toggle("hidden", name !== view);
     $(`tab-${view}`).classList.toggle("is-active", name === view);
+    if (name === view) $(`tab-${view}`).setAttribute("aria-current", "page");
+    else $(`tab-${view}`).removeAttribute("aria-current");
   });
+  $(name === "home" ? "home-form-host" : "analyze-form-host").appendChild($("analyze-form"));
+  if (name === "home") loadDashboard();
   localStorage.setItem("coteach.view", name);
+  window.scrollTo({ top: 0, behavior: "instant" });
 }
 
 function showError(el, message) {
@@ -357,13 +363,20 @@ function renderFeedback(result) {
     </article>
   `;
   $("feedback").classList.remove("hidden");
+  renderAudioAnalysis(result);
   refreshIcons();
 }
 
 async function analyze(event) {
   event.preventDefault();
+  if (materialMode === "audio") return analyzeAudio();
   const i = t();
   showError($("form-error"), "");
+  if (materialMode === "file" ? !$("material-file").files.length : !$("material-text").value.trim()) {
+    showError($("form-error"), dt().emptyMaterial);
+    return;
+  }
+  setView("analyze");
   $("feedback").classList.add("hidden");
   setStatus(i.analyzing);
   $("submit-btn").disabled = true;
@@ -378,8 +391,8 @@ async function analyze(event) {
   form.append("subject", $("subject").value.trim());
   form.append("grade", $("grade").value);
   form.append("material_type", $("material-type").value);
-  form.append("text", $("material-text").value);
-  const file = $("material-file").files[0];
+  form.append("text", materialMode === "text" ? $("material-text").value : "");
+  const file = materialMode === "file" ? $("material-file").files[0] : null;
   if (file && file.size > 20 * 1024 * 1024) {
     showError($("form-error"), i.fileTooLarge);
     setStatus("");
@@ -393,7 +406,9 @@ async function analyze(event) {
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(formatError(data, i.errorGeneric));
     state.lastResult = data;
+    setView("analyze");
     renderFeedback(data);
+    $("feedback").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     showError($("form-error"), sanitizeError(err.message || i.errorGeneric, i.errorGeneric));
   } finally {
@@ -545,10 +560,12 @@ function init() {
   });
   $("analyze-form").addEventListener("submit", analyze);
   $("progress-form").addEventListener("submit", loadProgress);
-  if (localStorage.getItem("coteach.view") === "program") {
-    setView("program");
-    enterProgramView();
-  }
+  initDashboard();
+  initAudio();
+  const initialView = localStorage.getItem("coteach.view") || "home";
+  setView(initialView);
+  if (initialView === "program") enterProgramView();
+  if (initialView === "progress" && savedName) loadProgress();
 }
 
 init();
