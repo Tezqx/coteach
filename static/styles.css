@@ -127,7 +127,28 @@ textarea { resize: vertical; min-height: 220px; }
 .btn.ghost { background: transparent; color: var(--teal); border: 1px solid var(--teal); }
 
 .error { color: var(--high); font-weight: 600; margin: 0; }
-.status { background: #e8f4f2; border: 1px solid #b7d9d4; color: var(--teal-dark); padding: 10px 14px; border-radius: 12px; margin-bottom: 16px; }
+.status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #e8f4f2;
+  border: 1px solid #b7d9d4;
+  color: var(--teal-dark);
+  padding: 14px 16px;
+  border-radius: 12px;
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #b7d9d4;
+  border-top-color: var(--teal-dark);
+  border-radius: 50%;
+  animation: coteach-spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes coteach-spin { to { transform: rotate(360deg); } }
 .muted { color: var(--muted); }
 
 .feedback h2, .card h2 { margin: 0 0 10px; font-size: 1.15rem; }

@@ -12,7 +12,7 @@ const I18N = {
     materialText: "Paste a lesson plan, presentation text, transcript, or student work",
     upload: "Or upload a file (.txt, .docx, .pdf, .pptx)",
     submit: "Get coaching feedback",
-    analyzing: "Analyzing your material…",
+    analyzing: "Analyzing the lesson, this may take up to a minute…",
     demoBanner: "Demo mode — no API key configured. Showing sample feedback so you can try every screen.",
     types: {
       lesson_plan: "Lesson plan",
@@ -53,7 +53,7 @@ const I18N = {
     materialText: "Вставьте план урока, текст презентации, транскрипт или работу ученика",
     upload: "Или загрузите файл (.txt, .docx, .pdf, .pptx)",
     submit: "Получить обратную связь",
-    analyzing: "Анализируем материал…",
+    analyzing: "Анализирую урок, это может занять до минуты…",
     demoBanner: "Демо-режим — ключ API не задан. Показана примерная обратная связь, чтобы можно было пройти все экраны.",
     types: {
       lesson_plan: "План урока",
@@ -94,7 +94,7 @@ const I18N = {
     materialText: "Сабақ жоспарын, презентация мәтінін, транскрипті немесе оқушы жұмысын қойыңыз",
     upload: "Немесе файл жүктеңіз (.txt, .docx, .pdf, .pptx)",
     submit: "Кері байланыс алу",
-    analyzing: "Материал талданып жатыр…",
+    analyzing: "Сабақ талданып жатыр, бұл бір минутқа дейін созылуы мүмкін…",
     demoBanner: "Демо-режим — API кілті берілмеген. Барлық экранды көру үшін үлгілік кері байланыс көрсетіледі.",
     types: {
       lesson_plan: "Сабақ жоспары",
@@ -143,6 +143,47 @@ const state = {
 };
 
 const $ = (id) => document.getElementById(id);
+
+function formatError(data, fallback) {
+  const detail = data && data.detail;
+  if (!detail) return fallback;
+  if (typeof detail === "string") return sanitizeError(detail, fallback);
+  if (Array.isArray(detail)) {
+    const first = detail[0];
+    if (first && typeof first === "object" && first.msg) return sanitizeError(String(first.msg), fallback);
+    return sanitizeError(String(detail[0] || fallback), fallback);
+  }
+  return fallback;
+}
+
+function sanitizeError(message, fallback) {
+  const text = String(message || "");
+  const lowered = text.toLowerCase();
+  if (
+    lowered.includes("expecting") ||
+    lowered.includes("delimiter") ||
+    lowered.includes("jsondecode") ||
+    lowered.includes("unterminated") ||
+    /line \d+ column \d+/.test(lowered)
+  ) {
+    return fallback;
+  }
+  return text;
+}
+
+
+
+function setStatus(message) {
+  const el = $("status");
+  const text = $("status-text") || el;
+  if (message) {
+    text.textContent = message;
+    el.classList.remove("hidden");
+  } else {
+    el.classList.add("hidden");
+  }
+}
+
 
 function t() {
   return I18N[state.lang] || I18N.en;
@@ -324,8 +365,7 @@ async function analyze(event) {
   const i = t();
   showError($("form-error"), "");
   $("feedback").classList.add("hidden");
-  $("status").textContent = i.analyzing;
-  $("status").classList.remove("hidden");
+  setStatus(i.analyzing);
   $("submit-btn").disabled = true;
 
   const name = $("teacher-name").value.trim();
@@ -342,7 +382,7 @@ async function analyze(event) {
   const file = $("material-file").files[0];
   if (file && file.size > 20 * 1024 * 1024) {
     showError($("form-error"), i.fileTooLarge);
-    $("status").classList.add("hidden");
+    setStatus("");
     $("submit-btn").disabled = false;
     return;
   }
@@ -351,13 +391,13 @@ async function analyze(event) {
   try {
     const res = await fetch("/api/analyze", { method: "POST", body: form });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.detail || i.errorGeneric);
+    if (!res.ok) throw new Error(formatError(data, i.errorGeneric));
     state.lastResult = data;
     renderFeedback(data);
   } catch (err) {
-    showError($("form-error"), err.message || i.errorGeneric);
+    showError($("form-error"), sanitizeError(err.message || i.errorGeneric, i.errorGeneric));
   } finally {
-    $("status").classList.add("hidden");
+    setStatus("");
     $("submit-btn").disabled = false;
   }
 }

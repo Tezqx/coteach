@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-MAX_MATERIAL_CHARS = 24000
+MAX_MATERIAL_CHARS = 18000
+MAX_OUTPUT_TOKENS = 16384
 # gemini-2.5-flash is retired for new AI Studio keys (404). gemini-3.5-flash
 # is a current Flash model that works with the OpenAI-compatible endpoint.
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash"
@@ -88,29 +89,180 @@ def analyze_material(
         text=text,
         history=history,
     )
-    feedback = complete_validated(messages, _parse_feedback)
+    feedback = complete_validated(messages, _parse_feedback, response_schema=FEEDBACK_RESPONSE_SCHEMA)
     return localize_labels(feedback, language)
 
 
-def complete_validated(messages: list[dict[str, str]], parse: Callable[[str], T]) -> T:
-    """Call the LLM in JSON mode, parse/validate, and ask once for a repair on failure."""
-    raw = _complete(messages, use_json_format=True)
+PARSE_ERROR_MESSAGES = {
+    "ru": "Не удалось получить разбор урока. Попробуйте ещё раз — обычно это проходит со второй попытки.",
+    "kk": "Сабақ талдауын алу мүмкін болмады. Қайта көріңіз — әдетте екінші ретте жұмыс істейді.",
+    "en": "The lesson analysis could not be completed. Please try again — it usually works on a second attempt.",
+}
+QUOTA_ERROR_MESSAGES = {
+    "ru": "Дневной лимит бесплатного Gemini API исчерпан. Он автоматически обновится в течение 24 часов.",
+    "kk": "Gemini API тегін күнделікті лимиті таусылды. Ол 24 сағат ішінде автоматты түрде жаңарады.",
+    "en": "The free Gemini API daily request limit has been reached. It resets automatically within 24 hours.",
+}
+GENERIC_ERROR_MESSAGES = {
+    "ru": "Сервис разбора временно недоступен. Подождите минуту и попробуйте ещё раз.",
+    "kk": "Талдау қызметі уақытша қолжетімсіз. Бір минут күтіп, қайта көріңіз.",
+    "en": "The coaching service is temporarily unavailable. Please wait a minute and try again.",
+}
+KEY_ERROR_MESSAGES = {
+    "ru": "Языковая модель отклонила ключ API. Проверьте настройки GEMINI_API_KEY.",
+    "kk": "Тіл моделі API кілтін қабылдамады. GEMINI_API_KEY параметрлерін тексеріңіз.",
+    "en": "The language model rejected the API key. Check GEMINI_API_KEY or OPENAI_API_KEY.",
+}
+
+# Constrains Gemini JSON mode to the coaching feedback shape when feasible.
+FEEDBACK_RESPONSE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "summary": {"type": "string"},
+        "rubric": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string", "enum": list(CRITERION_IDS)},
+                    "label": {"type": "string"},
+                    "score": {"type": "integer"},
+                    "evidence": {"type": "string"},
+                },
+                "required": ["id", "score", "evidence"],
+            },
+        },
+        "strengths": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string"},
+                    "evidence": {"type": "string"},
+                },
+                "required": ["text"],
+            },
+        },
+        "improvements": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "text": {"type": "string"},
+                    "priority": {"type": "string", "enum": ["high", "medium", "low"]},
+                    "evidence": {"type": "string"},
+                },
+                "required": ["text", "priority"],
+            },
+        },
+        "micro_actions": {"type": "array", "items": {"type": "string"}},
+        "development_plan": {
+            "type": "object",
+            "properties": {
+                "week1": {
+                    "type": "object",
+                    "properties": {
+                        "focus": {"type": "string"},
+                        "actions": {"type": "array", "items": {"type": "string"}},
+                    },
+                    "required": ["focus", "actions"],
+                },
+                "week2": {
+                    "type": "object",
+                    "properties": {
+                        "focus": {"type": "string"},
+                        "actions": {"type": "array", "items": {"type": "string"}},
+                    },
+                    "required": ["focus", "actions"],
+                },
+            },
+            "required": ["week1", "week2"],
+        },
+        "progress_note": {"type": "string"},
+    },
+    "required": [
+        "summary",
+        "rubric",
+        "strengths",
+        "improvements",
+        "micro_actions",
+        "development_plan",
+        "progress_note",
+    ],
+}
+
+
+def complete_validated(
+    messages: list[dict[str, str]],
+    parse: Callable[[str], T],
+    response_schema: Any | None = None,
+) -> T:
+    """Call the LLM in JSON mode, repair/validate, and retry once if needed."""
+    raw, truncated = _complete(
+        messages, use_json_format=True, response_schema=response_schema
+    )
     try:
+        if truncated:
+            raise ValueError("Model output was truncated.")
         return parse(raw)
-    except (ValueError, ValidationError) as first_error:
+    except (ValueError, ValidationError, json.JSONDecodeError) as first_error:
         repair = messages + [
             {"role": "assistant", "content": raw[:8000]},
             {
                 "role": "user",
                 "content": (
-                    "Your previous reply was not valid JSON matching the required schema. "
-                    f"Error: {str(first_error)[:1500]}\n"
-                    "Return ONLY a single valid JSON object. No markdown, no commentary."
+                    "Your previous reply was not valid JSON matching the required schema"
+                    + (" and may have been cut off" if truncated else "")
+                    + ". "
+                    "Return ONLY a single complete valid JSON object. "
+                    "Keep quotes and evidence short. No markdown, no commentary."
                 ),
             },
         ]
-        raw = _complete(repair, use_json_format=True)
-        return parse(raw)
+        raw, truncated = _complete(
+            repair, use_json_format=True, response_schema=response_schema
+        )
+        try:
+            if truncated:
+                raise ValueError("Model output was truncated.")
+            return parse(raw)
+        except (ValueError, ValidationError, json.JSONDecodeError) as exc:
+            raise RuntimeError(PARSE_ERROR_MESSAGES["ru"]) from exc
+
+
+def public_llm_error(exc: Exception, language: str = "ru") -> str:
+    """User-facing error text. Never includes raw parser or provider internals."""
+    lang = language if language in PARSE_ERROR_MESSAGES else "ru"
+    message = str(exc)
+    lowered = message.lower()
+    if message in PARSE_ERROR_MESSAGES.values():
+        return PARSE_ERROR_MESSAGES[lang]
+    if "api key" in lowered or "api_key" in lowered:
+        return KEY_ERROR_MESSAGES[lang]
+    if _is_parse_error(exc):
+        return PARSE_ERROR_MESSAGES[lang]
+    if "daily request limit" in lowered or "per day" in lowered or "perday" in lowered:
+        return QUOTA_ERROR_MESSAGES[lang]
+    return GENERIC_ERROR_MESSAGES[lang]
+
+
+def _is_parse_error(exc: Exception) -> bool:
+    if isinstance(exc, (json.JSONDecodeError, ValidationError)):
+        return True
+    msg = str(exc).lower()
+    tokens = (
+        "expecting",
+        "delimiter",
+        "unterminated",
+        "not valid json",
+        "model output",
+        "json object",
+        "jsondecode",
+        "validation error",
+        "truncated",
+        "empty model",
+    )
+    return any(token in msg for token in tokens)
 
 
 def localize_labels(feedback, language: str):
@@ -120,17 +272,41 @@ def localize_labels(feedback, language: str):
     return feedback
 
 
-def _complete(messages: list[dict[str, str]], use_json_format: bool) -> str:
+def _complete(
+    messages: list[dict[str, str]],
+    use_json_format: bool,
+    response_schema: Any | None = None,
+) -> tuple[str, bool]:
+    if provider_name() != "openai":
+        try:
+            return _complete_gemini(
+                messages,
+                use_json_format=use_json_format,
+                response_schema=response_schema,
+            )
+        except Exception as exc:
+            if _is_missing_genai(exc):
+                return _complete_openai(messages, use_json_format=use_json_format)
+            raise
+    return _complete_openai(messages, use_json_format=use_json_format)
+
+
+def _is_missing_genai(exc: Exception) -> bool:
+    return isinstance(exc, ImportError) or "google.genai" in str(exc).lower()
+
+
+def _complete_openai(messages: list[dict[str, str]], use_json_format: bool) -> tuple[str, bool]:
     client = get_client()
     kwargs: dict[str, Any] = {
         "model": model_name(),
         "messages": messages,
         "temperature": 0.3,
-        "max_tokens": 8192,
+        "max_tokens": MAX_OUTPUT_TOKENS,
     }
     if use_json_format:
         kwargs["response_format"] = {"type": "json_object"}
     last_error: Exception | None = None
+    response = None
     for attempt in range(4):
         try:
             response = client.chat.completions.create(**kwargs)
@@ -139,21 +315,141 @@ def _complete(messages: list[dict[str, str]], use_json_format: bool) -> str:
         except Exception as exc:
             last_error = exc
             if use_json_format and _is_format_unsupported(exc):
-                return _complete(messages, use_json_format=False)
+                return _complete_openai(messages, use_json_format=False)
             if _is_transient(exc) and attempt < 3:
                 import time as _time
                 _time.sleep(2 * (attempt + 1))
                 continue
             raise RuntimeError(_friendly_llm_error(exc)) from exc
-    if last_error is not None:
-        raise RuntimeError(_friendly_llm_error(last_error)) from last_error
-    choice = response.choices[0].message
-    content = choice.content
-    if not content and getattr(choice, "refusal", None):
-        raise ValueError(f"Model refused to respond: {choice.refusal}")
+    if last_error is not None or response is None:
+        raise RuntimeError(_friendly_llm_error(last_error or RuntimeError("Empty response")))
+    choice = response.choices[0]
+    message = choice.message
+    content = message.content
+    if not content and getattr(message, "refusal", None):
+        raise ValueError(f"Model refused to respond: {message.refusal}")
     if not content:
         raise ValueError("Model returned an empty response.")
-    return content
+    finish = str(getattr(choice, "finish_reason", "") or "")
+    truncated = finish.lower() in {"length", "max_tokens"}
+    return content, truncated
+
+
+def _complete_gemini(
+    messages: list[dict[str, str]],
+    use_json_format: bool,
+    response_schema: Any | None = None,
+) -> tuple[str, bool]:
+    from google import genai
+    from google.genai import types
+
+    system, contents = _gemini_contents(messages)
+    config_kwargs: dict[str, Any] = {
+        "temperature": 0.3,
+        "max_output_tokens": MAX_OUTPUT_TOKENS,
+        "system_instruction": system or None,
+    }
+    thinking = _gemini_thinking_config(model_name(), types)
+    if thinking is not None:
+        config_kwargs["thinking_config"] = thinking
+    if use_json_format:
+        config_kwargs["response_mime_type"] = "application/json"
+        if response_schema is not None:
+            config_kwargs["response_schema"] = response_schema
+
+    client = genai.Client(
+        api_key=api_key(),
+        http_options=types.HttpOptions(timeout=180_000),
+    )
+    last_error: Exception | None = None
+    dropped_schema = False
+    dropped_thinking = False
+    for attempt in range(4):
+        try:
+            response = client.models.generate_content(
+                model=model_name(),
+                contents=contents,
+                config=types.GenerateContentConfig(**config_kwargs),
+            )
+            last_error = None
+            break
+        except Exception as exc:
+            last_error = exc
+            if (
+                use_json_format
+                and not dropped_schema
+                and "response_schema" in config_kwargs
+                and _is_format_unsupported(exc)
+            ):
+                config_kwargs.pop("response_schema", None)
+                dropped_schema = True
+                continue
+            if (
+                not dropped_thinking
+                and "thinking_config" in config_kwargs
+                and _is_format_unsupported(exc)
+            ):
+                config_kwargs.pop("thinking_config", None)
+                dropped_thinking = True
+                continue
+            if use_json_format and _is_format_unsupported(exc):
+                return _complete_gemini(
+                    messages, use_json_format=False, response_schema=None
+                )
+            if _is_transient(exc) and attempt < 3:
+                import time as _time
+                _time.sleep(2 * (attempt + 1))
+                continue
+            raise RuntimeError(_friendly_llm_error(exc)) from exc
+    else:
+        response = None
+    if last_error is not None or response is None:
+        raise RuntimeError(_friendly_llm_error(last_error or RuntimeError("Empty response")))
+
+    text = ""
+    try:
+        text = (response.text or "").strip()
+    except Exception:
+        text = ""
+    if not text:
+        raise ValueError("Model returned an empty response.")
+    return text, _gemini_truncated(response)
+
+
+def _gemini_contents(messages: list[dict[str, str]]) -> tuple[str, list[dict[str, Any]]]:
+    system_parts = [m["content"] for m in messages if m.get("role") == "system"]
+    system = "\n\n".join(part for part in system_parts if part)
+    contents: list[dict[str, Any]] = []
+    for message in messages:
+        role = message.get("role") or "user"
+        if role == "system":
+            continue
+        gemini_role = "user" if role == "user" else "model"
+        contents.append({"role": gemini_role, "parts": [{"text": message.get("content") or ""}]})
+    if not contents:
+        contents.append({"role": "user", "parts": [{"text": ""}]})
+    return system, contents
+
+
+def _gemini_thinking_config(model: str, types: Any) -> Any | None:
+    name = (model or "").lower()
+    try:
+        if "gemini-3" in name or name.startswith("gemini-4"):
+            return types.ThinkingConfig(thinking_level="LOW")
+        return types.ThinkingConfig(thinking_budget=256)
+    except Exception:
+        return None
+
+
+def _gemini_truncated(response: Any) -> bool:
+    try:
+        candidates = getattr(response, "candidates", None) or []
+        if not candidates:
+            return False
+        reason = str(getattr(candidates[0], "finish_reason", "") or "")
+        return "MAX_TOKEN" in reason.upper()
+    except Exception:
+        return False
 
 
 def _friendly_llm_error(exc: Exception) -> str:
@@ -188,10 +484,7 @@ def _friendly_llm_error(exc: Exception) -> str:
     except Exception:
         pass
     if _is_daily_quota(exc):
-        message = (
-            "The free Gemini API daily request limit has been reached. "
-            "It resets automatically within 24 hours. " + message.split("\n")[0]
-        )
+        message = QUOTA_ERROR_MESSAGES["en"]
     prefix = f"HTTP {status}: " if status else ""
     return (prefix + message).strip()[:800]
 
@@ -231,15 +524,23 @@ def _is_format_unsupported(exc: Exception) -> bool:
     msg = str(exc).lower()
     tokens = (
         "response_format",
+        "response_mime_type",
+        "response_schema",
+        "thinking_config",
+        "thinking_level",
+        "thinking_budget",
         "json_object",
         "unknown field",
         "not supported",
         "unsupported",
         "invalid argument",
         "invalid_request",
+        "invalid argument",
     )
     auth_tokens = ("api key", "unauthorized", "permission", "401", "403", "invalid_api_key")
-    if any(token in msg for token in auth_tokens) and "response_format" not in msg:
+    if any(token in msg for token in auth_tokens) and not any(
+        token in msg for token in ("response_format", "response_mime", "thinking_")
+    ):
         return False
     return any(token in msg for token in tokens)
 
@@ -253,28 +554,50 @@ def _parse_feedback(raw: str) -> Feedback:
 
 
 def extract_json_object(text: str) -> str:
-    text = (text or "").strip()
+    """Return a valid JSON object string, repairing common model mistakes."""
+    text = _strip_code_fences(text)
     if not text:
         raise ValueError("Empty model output.")
+    parsed = _loads_json_object(text)
+    if parsed is not None:
+        return json.dumps(parsed, ensure_ascii=False)
+    start = text.find("{")
+    if start != -1:
+        try:
+            obj, _end = json.JSONDecoder().raw_decode(text[start:])
+            if isinstance(obj, dict):
+                return json.dumps(obj, ensure_ascii=False)
+        except json.JSONDecodeError:
+            pass
+    candidate = text[start:] if start != -1 else text
+    try:
+        from json_repair import repair_json
+
+        repaired = repair_json(candidate, return_objects=False, ensure_ascii=False)
+        parsed = _loads_json_object(str(repaired))
+        if parsed is not None:
+            return json.dumps(parsed, ensure_ascii=False)
+    except Exception:
+        pass
+    raise ValueError("Model output was not valid JSON.")
+
+
+def _strip_code_fences(text: str) -> str:
+    text = (text or "").strip()
     if text.startswith("```"):
         text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
         text = re.sub(r"\s*```\s*$", "", text)
+    return text.strip()
+
+
+def _loads_json_object(text: str) -> dict[str, Any] | None:
     try:
-        json.loads(text)
-        return text
+        data = json.loads(text)
     except json.JSONDecodeError:
-        pass
-    start = text.find("{")
-    if start == -1:
-        raise ValueError("No JSON object found in model output.")
-    try:
-        obj, _end = json.JSONDecoder().raw_decode(text[start:])
-        return json.dumps(obj, ensure_ascii=False)
-    except json.JSONDecodeError as exc:
-        end = text.rfind("}")
-        if end <= start:
-            raise ValueError("No JSON object found in model output.") from exc
-        return text[start : end + 1]
+        return None
+    if isinstance(data, list) and data and isinstance(data[0], dict):
+        data = data[0]
+    return data if isinstance(data, dict) else None
 
 
 def _build_messages(

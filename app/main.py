@@ -101,15 +101,7 @@ async def analyze(request: Request):
             history=history,
         )
     except Exception as exc:
-        # Do not leak secrets from provider errors.
-        message = str(exc)
-        lowered = message.lower()
-        if "api key" in lowered or "api_key" in lowered:
-            message = "The language model rejected the API key. Check GEMINI_API_KEY or OPENAI_API_KEY."
-        raise HTTPException(
-            status_code=502,
-            detail=f"Analysis failed: {message}",
-        ) from exc
+        raise _llm_error(exc, payload.language) from exc
 
     material_id = db.insert_material(
         teacher_id=teacher["id"],
@@ -167,12 +159,8 @@ def get_analysis(analysis_id: int) -> dict:
 # ---------------------------------------------------------------------------
 
 
-def _llm_error(exc: Exception) -> HTTPException:
-    message = str(exc)
-    lowered = message.lower()
-    if "api key" in lowered or "api_key" in lowered:
-        message = "The language model rejected the API key. Check GEMINI_API_KEY or OPENAI_API_KEY."
-    return HTTPException(status_code=502, detail=f"Coach request failed: {message}")
+def _llm_error(exc: Exception, language: str = "ru") -> HTTPException:
+    return HTTPException(status_code=502, detail=coach.public_llm_error(exc, language))
 
 
 def _program_view(program: dict) -> dict:
@@ -247,7 +235,7 @@ async def start_program(request: Request):
             latest_analysis=latest,
         )
     except Exception as exc:
-        raise _llm_error(exc) from exc
+        raise _llm_error(exc, payload.language) from exc
 
     baseline = None
     if latest:
@@ -318,7 +306,7 @@ async def submit_week(program_id: int, request: Request):
             reflection=reflection,
         )
     except Exception as exc:
-        raise _llm_error(exc) from exc
+        raise _llm_error(exc, program.get("language") or "ru") from exc
 
     try:
         db.insert_program_week(
@@ -355,7 +343,7 @@ def regenerate_report(program_id: int) -> dict:
         raise HTTPException(status_code=409, detail="Submit every week before the final report.")
     error = _build_report(program_id)
     if error:
-        raise HTTPException(status_code=502, detail=f"Coach request failed: {error}")
+        raise HTTPException(status_code=502, detail=error)
     return _program_view(db.get_program(program_id))
 
 
@@ -365,7 +353,7 @@ def _build_report(program_id: int) -> str | None:
         report = growth.final_report(program)
     except Exception as exc:
         traceback.print_exc()
-        return _llm_error(exc).detail
+        return _llm_error(exc, program.get("language") or "ru").detail
     db.complete_program(program_id, report.model_dump())
     return None
 
