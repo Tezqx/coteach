@@ -6,10 +6,10 @@ import traceback
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 # Load .env before importing db so DB_PATH (if set there) is visible.
@@ -18,10 +18,22 @@ load_dotenv(ROOT / ".env")
 
 from . import coach, db, program as growth
 from . import audio
-from . import accounts, account_routes
+from . import accounts, account_routes, compare as lesson_compare, exports, lesson_chat, samples
 from . import profile as teacher_profile
 from .extract import ExtractionError, extract_text
-from .schemas import RUBRIC_CRITERIA, AnalyzeRequest, ProgramStartRequest
+from .schemas import LanguageCode, RUBRIC_CRITERIA, AnalyzeRequest, ProgramStartRequest
+
+
+class CompareRequest(BaseModel):
+    before_id: int
+    after_id: int
+    language: LanguageCode = "ru"
+
+
+class LessonChatRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=4000)
+    language: LanguageCode = "ru"
+
 
 STATIC = ROOT / "static"
 BRAND = ROOT / "brand"
@@ -222,6 +234,68 @@ def get_analysis(analysis_id: int, request: Request) -> dict:
         raise HTTPException(status_code=404, detail="Analysis not found.")
     row["teacher_name"] = accounts.current(request)["display_name"]
     return row
+
+
+@app.get("/api/samples")
+def list_samples(language: str = "ru") -> dict:
+    lang = language if language in {"ru", "kk", "en"} else "ru"
+    return {"samples": [samples.localize_sample(item, lang) for item in samples.SAMPLES]}
+
+
+@app.get("/api/lessons/{lesson_id}/export")
+def export_lesson(lesson_id: int, request: Request, format: str = Query("pdf"), language: str | None = None):
+    accounts.owned_analysis(request, lesson_id)
+    row = db.get_analysis(lesson_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Analysis not found.")
+    row["teacher_name"] = accounts.current(request)["display_name"]
+    fmt = (format or "pdf").lower().strip()
+    lang = language or row.get("language") or "ru"
+    if fmt == "pdf":
+        payload = exports.build_pdf(row, lang)
+        media = "application/pdf"
+    elif fmt == "docx":
+        payload = exports.build_docx(row, lang)
+        media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    else:
+        raise HTTPException(status_code=400, detail="export_format")
+    filename = exports.filename_for(row, fmt)
+    return Response(
+        content=payload,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@app.post("/api/lessons/compare")
+def compare_lessons(payload: CompareRequest, request: Request) -> dict:
+    if payload.before_id == payload.after_id:
+        raise HTTPException(status_code=400, detail="compare_same")
+    accounts.owned_analysis(request, payload.before_id)
+    accounts.owned_analysis(request, payload.after_id)
+    before = db.get_analysis(payload.before_id)
+    after = db.get_analysis(payload.after_id)
+    if before is None or after is None:
+        raise HTTPException(status_code=404, detail="Analysis not found.")
+    return lesson_compare.compare_lessons(before, after, payload.language)
+
+
+@app.get("/api/lessons/{lesson_id}/chat")
+def get_lesson_chat(lesson_id: int, request: Request) -> dict:
+    accounts.owned_analysis(request, lesson_id)
+    account = accounts.current(request)
+    return {"messages": lesson_chat.list_messages(lesson_id, account["id"])}
+
+
+@app.post("/api/lessons/{lesson_id}/chat")
+def post_lesson_chat(lesson_id: int, payload: LessonChatRequest, request: Request) -> dict:
+    accounts.owned_analysis(request, lesson_id)
+    row = db.get_analysis(lesson_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Analysis not found.")
+    return lesson_chat.reply(row, accounts.current(request), payload.content, payload.language)
+
+
 
 
 # ---------------------------------------------------------------------------

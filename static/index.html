@@ -5,16 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CoTeach</title>
   <link rel="icon" href="/brand/favicon.png" type="image/png" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261129-leaderboard1" />
-  <link rel="stylesheet" href="/static/workspace.css?v=20261129-leaderboard1" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261130-upgrades1" />
+  <link rel="stylesheet" href="/static/workspace.css?v=20261130-upgrades1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
-  <script src="/static/program.js?v=20261129-leaderboard1" defer></script>
-  <script src="/static/dashboard.js?v=20261129-leaderboard1" defer></script>
-  <script src="/static/audio.js?v=20261129-leaderboard1" defer></script>
-  <script src="/static/accounts.js?v=20261129-leaderboard1" defer></script>
-  <script src="/static/leaderboard.js?v=20261129-leaderboard1" defer></script>
-  <script src="/static/app.js?v=20261129-leaderboard1" defer></script>
+  <script src="/static/program.js?v=20261130-upgrades1" defer></script>
+  <script src="/static/dashboard.js?v=20261130-upgrades1" defer></script>
+  <script src="/static/audio.js?v=20261130-upgrades1" defer></script>
+  <script src="/static/accounts.js?v=20261130-upgrades1" defer></script>
+  <script src="/static/leaderboard.js?v=20261130-upgrades1" defer></script>
+  <script src="/static/app.js?v=20261130-upgrades1" defer></script>
+  <script src="/static/upgrades.js?v=20261130-upgrades1" defer></script>
 </head>
 <body class="session-pending">
   <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
@@ -114,6 +115,10 @@
         <div id="analyze-form-host">
         <form id="analyze-form" class="card form-card">
           <div class="section-heading"><h2 data-di18n="newLesson"></h2><i data-lucide="file-text"></i></div>
+          <div class="sample-bar" id="sample-bar">
+            <p class="sample-label" data-ui18n="sampleLabel">Попробовать на примере урока</p>
+            <div class="sample-pills" id="sample-pills" role="group"></div>
+          </div>
           <div class="material-switch" role="group"><button type="button" id="mode-file" aria-pressed="true"><i data-lucide="upload"></i><span data-di18n="uploadTab">Загрузить файл</span></button><button type="button" id="mode-text" aria-pressed="false"><i data-lucide="align-left"></i><span data-di18n="textTab">Вставить текст</span></button><button type="button" id="mode-audio" aria-pressed="false"><i data-lucide="audio-lines"></i><span data-ai18n="audioTab">Аудиоурок</span></button></div>
           <div id="audio-panel" class="hidden">
             <label class="dropzone" id="audio-dropzone">
@@ -233,6 +238,20 @@
         <p id="progress-error" class="error hidden"></p>
         <div id="progress-empty" class="card muted hidden"></div>
         <div id="progress-panel" class="hidden">
+          <div class="progress-toolbar">
+            <button type="button" class="btn ghost" id="share-progress-btn" data-ui18n="shareProgress">Поделиться прогрессом</button>
+          </div>
+          <div class="card" id="compare-card">
+            <h2 class="card-heading"><i data-lucide="git-compare"></i> <span data-ui18n="compareTitle">Сравнить уроки</span></h2>
+            <p class="audio-explainer" data-ui18n="compareIntro">Выберите более ранний разбор («Было») и более поздний («Стало»), чтобы увидеть точную разницу в оценках и речи.</p>
+            <div class="compare-picks">
+              <label><span data-ui18n="compareBefore">Было</span><select id="compare-before"></select></label>
+              <label><span data-ui18n="compareAfter">Стало</span><select id="compare-after"></select></label>
+              <button type="button" class="btn primary" id="compare-run" data-ui18n="compareRun">Сравнить уроки</button>
+            </div>
+            <p id="compare-error" class="error hidden" role="alert"></p>
+            <div id="compare-result" class="compare-result hidden"></div>
+          </div>
           <div class="card">
             <h2 class="card-heading"><i data-lucide="chart-line"></i> <span data-i18n="scoreTrend"></span></h2>
             <canvas id="score-chart" height="120"></canvas>
@@ -307,6 +326,23 @@
         <div id="program-dashboard" class="hidden"></div>
       </section>
     </main>
+  </div>
+
+  <div id="share-modal" class="share-modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="share-dialog">
+      <div class="share-dialog-head">
+        <h2 id="share-modal-title" data-ui18n="shareTitle">Карточка прогресса</h2>
+        <button type="button" class="text-button" id="share-modal-close" data-ui18n="shareClose">Закрыть</button>
+      </div>
+      <div class="share-preview-wrap">
+        <canvas id="share-canvas" width="1200" height="630" aria-label="CoTeach progress card"></canvas>
+      </div>
+      <div class="share-actions">
+        <button type="button" class="btn primary" id="share-download" data-ui18n="shareDownload">Скачать PNG</button>
+        <button type="button" class="btn ghost" id="share-copy" data-ui18n="shareCopy">Скопировать текст для поста</button>
+      </div>
+      <p id="share-status" class="practice-saved hidden" role="status"></p>
+    </div>
   </div>
 </body>
 </html>

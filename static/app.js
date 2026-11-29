@@ -504,6 +504,7 @@ function renderFeedback(result) {
   $("feedback").classList.remove("hidden");
   renderAudioAnalysis(result);
   refreshIcons();
+  if (typeof mountLessonTools === "function") mountLessonTools(result);
 }
 
 async function analyze(event) {
@@ -640,6 +641,7 @@ async function loadProgress(event) {
     $("history-list").querySelectorAll("[data-analysis-id]").forEach((btn) => {
       btn.addEventListener("click", () => openAnalysis(Number(btn.getAttribute("data-analysis-id"))));
     });
+    if (typeof fillCompareSelects === "function") fillCompareSelects(analyses);
     refreshIcons();
   } catch (err) {
     showError($("progress-error"), err.message || i.errorGeneric);

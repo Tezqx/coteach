@@ -15,7 +15,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-TABLES = ("teachers", "accounts", "materials", "analyses", "programs", "program_weeks", "account_sessions", "account_throttle")
+TABLES = ("teachers", "accounts", "materials", "analyses", "programs", "program_weeks", "account_sessions", "account_throttle", "lesson_chat_messages")
 
 
 def read_snapshot(source: Path) -> dict:

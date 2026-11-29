@@ -186,7 +186,20 @@ CREATE TABLE IF NOT EXISTS program_weeks (
     created_at TEXT NOT NULL,
     UNIQUE(program_id, week_number)
 );
+
+CREATE TABLE IF NOT EXISTS lesson_chat_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lesson_id INTEGER NOT NULL REFERENCES analyses(id),
+    account_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_lesson_chat_lesson
+    ON lesson_chat_messages(lesson_id, id);
 """
+
 
 
 def _postgres_schema() -> str:
@@ -212,10 +225,12 @@ def init_db() -> None:
             # Supabase exposes public-schema tables through its Data API. Only
             # our server's table-owner connection may access these private rows;
             # no anonymous or Supabase client policies are granted.
-            for table in ("teachers", "materials", "analyses", "programs", "program_weeks"):
+            for table in ("teachers", "materials", "analyses", "programs", "program_weeks", "lesson_chat_messages"):
                 conn.execute(f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY')
         else:
             conn.raw.executescript(script)
+        from . import lesson_chat
+        lesson_chat.ensure_lesson_chat_table(conn)
 
 
 def get_or_create_teacher(name: str) -> dict[str, Any]:

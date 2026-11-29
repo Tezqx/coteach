@@ -201,6 +201,15 @@ FEEDBACK_RESPONSE_SCHEMA: dict[str, Any] = {
 }
 
 
+def complete_text(messages: list[dict[str, str]]) -> str:
+    """Plain-text completion for follow-up coaching chat (no JSON schema)."""
+    raw, _truncated = _complete(messages, use_json_format=False, response_schema=None)
+    text = (raw or "").strip()
+    if not text:
+        raise ValueError("Model returned an empty response.")
+    return text
+
+
 def complete_validated(
     messages: list[dict[str, str]],
     parse: Callable[[str], T],
