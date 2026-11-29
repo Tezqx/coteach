@@ -761,16 +761,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .hero-stage { animation: none; }
-  .reveal,
-  .preview-card.is-in .milestones li,
-  .score-ring .value,
-  .bar-fill,
-  .milestone-line-fill,
-  .step-dot,
-  .step-dot svg {
-    transition: none !important;
-  }
-  .reveal { opacity: 1; transform: none; }
-  .score-ring .value { stroke-dashoffset: 0; }
-  .milestone-line-fill { height: 100%; }
+  .reveal { opacity: 1; transform: none; transition: none !important; }
+  /* Do not freeze the scroll-scrubbed score ring, bars, or growth-plan steps. */
 }

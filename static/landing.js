@@ -347,14 +347,13 @@
   function computeProgress() {
     if (!previews) return 0;
     // At the very top of the page the metrics stay clearly empty.
-    if (window.scrollY <= 0) return 0;
+    if (window.scrollY <= 5) return 0;
     const rect = previews.getBoundingClientRect();
     const vh = window.innerHeight || 1;
-    const start = vh * 0.92;
-    const end = vh * 0.18;
+    const start = vh * 0.90;
+    const end = vh * 0.12;
     const positional = clamp((start - rect.top) / Math.max(start - end, 1), 0, 1);
-    // Softly introduce progress over the first 80px so there is no jump at 1px.
-    const gate = clamp(window.scrollY / 80, 0, 1);
+    const gate = clamp((window.scrollY - 5) / 40, 0, 1);
     return positional * gate;
   }
 
@@ -375,20 +374,19 @@
     stepItems.forEach((item, i) => item.classList.toggle("is-done", p >= stepThresholds[i]));
   }
 
-  if (reduce) {
-    applyProgress(1);
-  } else {
-    let current = 0;
-    applyProgress(0);
-    const tick = () => {
-      const target = computeProgress();
-      current += (target - current) * 0.18;
-      if (Math.abs(target - current) < 0.002 || (target === 0 && current < 0.02)) current = target;
-      applyProgress(current);
-      requestAnimationFrame(tick);
-    };
+  // Always scrub the preview metrics with the scroll, even when the OS
+  // asks for reduced motion (common on Windows battery saver). Decorative
+  // continuous motion such as the chalkboard tilt stays gated below.
+  let current = 0;
+  applyProgress(0);
+  const tick = () => {
+    const target = computeProgress();
+    current += (target - current) * 0.18;
+    if (Math.abs(target - current) < 0.002 || (target === 0 && current < 0.02)) current = target;
+    applyProgress(current);
     requestAnimationFrame(tick);
-  }
+  };
+  requestAnimationFrame(tick);
 
   const tilt = document.getElementById("hero-tilt");
   if (tilt && !reduce) {
