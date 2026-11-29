@@ -308,59 +308,121 @@
   document.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  const io = new IntersectionObserver((entries) => {
+  const revealIO = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
       entry.target.classList.add("is-visible");
-      const card = entry.target.closest("[data-animate]") || (entry.target.hasAttribute("data-animate") ? entry.target : null);
-      if (card && !card.classList.contains("is-in")) {
-        card.classList.add("is-in");
-        animateCard(card);
-      }
-      if (!reduce) io.unobserve(entry.target);
+      if (!reduce) revealIO.unobserve(entry.target);
     });
   }, { threshold: 0.18, rootMargin: "0px 0px -8% 0px" });
 
-  document.querySelectorAll(".reveal, [data-animate]").forEach((el) => {
+  // Start chart animations only once the bento cards are clearly in view,
+  // so the fill is visible as the user scrolls to them — not already done
+  // while they are still reading the hero. A first-fold peek is not enough.
+  function cardsReadyToAnimate(card) {
+    const r = card.getBoundingClientRect();
+    const vh = window.innerHeight || 1;
+    const visible = Math.min(r.bottom, vh) - Math.max(r.top, 0);
+    const ratio = visible / Math.max(r.height, 1);
+    const inFocusBand = r.top < vh * 0.7;
+    const scrolled = window.scrollY > 56;
+    return ratio >= 0.35 && inFocusBand && (scrolled || r.top < vh * 0.55);
+  }
+
+  function startCard(card) {
+    if (card.classList.contains("is-in")) return;
+    card.classList.add("is-in", "is-visible");
+    animateCard(card, false);
+    cardIO.unobserve(card);
+  }
+
+  const cardIO = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      if (cardsReadyToAnimate(entry.target)) startCard(entry.target);
+    });
+  }, { threshold: [0.2, 0.35, 0.5, 0.75], rootMargin: "0px 0px -12% 0px" });
+
+  document.addEventListener("scroll", () => {
+    document.querySelectorAll("[data-animate]:not(.is-in)").forEach((card) => {
+      if (cardsReadyToAnimate(card)) startCard(card);
+    });
+  }, { passive: true });
+
+  document.querySelectorAll(".reveal").forEach((el) => {
+    if (reduce) el.classList.add("is-visible");
+    else revealIO.observe(el);
+  });
+
+  document.querySelectorAll("[data-animate]").forEach((el) => {
     if (reduce) {
-      el.classList.add("is-visible");
-      if (el.hasAttribute("data-animate")) {
-        el.classList.add("is-in");
-        animateCard(el, true);
-      }
+      el.classList.add("is-visible", "is-in");
+      animateCard(el, true);
     } else {
-      io.observe(el);
+      cardIO.observe(el);
     }
   });
 
   function animateCard(card, instant) {
     const kind = card.getAttribute("data-animate");
+    const duration = instant ? 0 : 1600;
     if (kind === "ring") {
+      const circle = card.querySelector(".score-ring .value");
       const el = card.querySelector("[data-count]");
-      countTo(el, 4.6, 1, instant ? 0 : 1100);
+      if (circle) {
+        // pathLength=100; 4.6/5 = 92. Drive offset in JS as well as CSS
+        // so a cached stylesheet cannot leave the arc at 0.
+        circle.style.strokeDasharray = "92 100";
+        circle.style.strokeDashoffset = instant ? "0" : "92";
+        if (!instant) {
+          circle.getBoundingClientRect();
+          requestAnimationFrame(() => { circle.style.strokeDashoffset = "0"; });
+        }
+      }
+      countTo(el, 4.6, 1, duration, "");
     }
     if (kind === "bars") {
-      card.querySelectorAll(".bar-fill").forEach((fill) => {
-        const width = fill.getAttribute("data-width");
-        const apply = () => { fill.style.width = width; };
-        if (instant) apply();
-        else requestAnimationFrame(apply);
+      card.querySelectorAll(".bar-row").forEach((row, i) => {
+        const fill = row.querySelector(".bar-fill");
+        const label = row.querySelector("[data-count]");
+        const width = fill?.getAttribute("data-width") || "0%";
+        const target = Number(label?.getAttribute("data-count") || 0);
+        const start = () => {
+          if (fill) fill.style.width = width;
+          countTo(label, target, 0, duration, "%");
+        };
+        if (instant) start();
+        else setTimeout(start, i * 160);
+      });
+    }
+    if (kind === "steps") {
+      const items = [...card.querySelectorAll(".milestones li")];
+      const fill = card.querySelector(".milestone-line-fill");
+      if (instant) {
+        if (fill) fill.style.height = "100%";
+        items.forEach((item) => item.classList.add("is-done"));
+        return;
+      }
+      items.forEach((item, i) => {
+        setTimeout(() => item.classList.add("is-done"), 280 + i * 520);
       });
     }
   }
 
-  function countTo(el, target, decimals, duration) {
+  function countTo(el, target, decimals, duration, suffix) {
     if (!el) return;
+    const ending = suffix ?? "";
+    const format = (value) =>
+      (decimals > 0 ? value.toFixed(decimals) : String(Math.round(value))) + ending;
     if (!duration) {
-      el.textContent = target.toFixed(decimals);
+      el.textContent = format(target);
       return;
     }
     const start = performance.now();
-    const from = 0;
     const tick = (now) => {
       const t = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - t, 3);
-      el.textContent = (from + (target - from) * eased).toFixed(decimals);
+      el.textContent = format(target * eased);
       if (t < 1) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

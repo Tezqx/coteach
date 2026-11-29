@@ -236,7 +236,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   width: min(1180px, calc(100% - 56px));
   margin: 0 auto;
   padding: 36px 0 28px;
-  min-height: calc(100svh - var(--nav-h) - 280px);
+  min-height: calc(100svh - var(--nav-h) - 150px);
 }
 
 .hero-copy { max-width: 640px; }
@@ -380,10 +380,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .score-ring .track { stroke: #E8F5EE; }
 .score-ring .value {
   stroke: var(--emerald);
-  stroke-dasharray: 0 100;
-  transition: stroke-dasharray 1.2s var(--ease);
+  /* pathLength=100: hide the 92-unit arc just before the start so a
+     round cap cannot show as a lone dot at 0%. */
+  stroke-dasharray: 92 100;
+  stroke-dashoffset: 92;
+  transition: stroke-dashoffset 1.6s var(--ease);
 }
-.score-ring.is-in .value { stroke-dasharray: 92 100; }
+.preview-card.is-in .score-ring .value { stroke-dashoffset: 0; }
 .score-label {
   position: absolute;
   inset: 0;
@@ -445,18 +448,45 @@ button, a { -webkit-tap-highlight-color: transparent; }
   height: 100%;
   width: 0;
   border-radius: inherit;
-  transition: width 1.15s var(--ease);
+  transition: width 1.5s var(--ease);
 }
 .bar-fill.teacher { background: var(--emerald-deep); }
 .bar-fill.students { background: #2A9D8F; }
 .bar-fill.silence { background: #94A3B8; }
 
+.milestones-wrap {
+  position: relative;
+  margin-top: 22px;
+}
+.milestone-line {
+  position: absolute;
+  left: 8px;
+  top: 11px;
+  bottom: 11px;
+  width: 2px;
+  background: var(--line-strong);
+  border-radius: 2px;
+  z-index: 0;
+}
+.milestone-line-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 0%;
+  background: var(--emerald);
+  border-radius: inherit;
+  transition: height 1.65s var(--ease);
+}
+.preview-card.is-in .milestone-line-fill { height: 100%; }
 .milestones {
   list-style: none;
-  margin: 22px 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
   gap: 0;
+  position: relative;
+  z-index: 1;
 }
 .milestones li {
   display: grid;
@@ -464,20 +494,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
   gap: 12px;
   position: relative;
   padding: 0 0 18px 0;
-  opacity: 0.55;
-  transform: translateY(8px);
+  opacity: 0.4;
+  transform: translateY(6px);
+  transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
 }
 .milestones li:last-child { padding-bottom: 0; }
-.milestones li::before {
-  content: "";
-  position: absolute;
-  left: 8px;
-  top: 18px;
-  bottom: 0;
-  width: 1px;
-  background: var(--line-strong);
-}
-.milestones li:last-child::before { display: none; }
 .step-dot {
   width: 18px;
   height: 18px;
@@ -485,15 +506,29 @@ button, a { -webkit-tap-highlight-color: transparent; }
   border: 2px solid var(--line-strong);
   background: #fff;
   margin-top: 2px;
-  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transition: background 0.35s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
 }
-.milestones .is-done { opacity: 1; }
+.step-dot svg {
+  width: 10px;
+  height: 10px;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.3s var(--ease), transform 0.35s var(--ease);
+}
+.milestones .is-done,
+.milestones .is-current { opacity: 1; transform: none; }
 .milestones .is-done .step-dot {
   background: var(--emerald);
   border-color: var(--emerald);
-  box-shadow: inset 0 0 0 3px #fff;
+  box-shadow: 0 0 0 4px rgba(11, 110, 79, 0.12);
 }
-.milestones .is-current { opacity: 1; }
+.milestones .is-done .step-dot svg {
+  opacity: 1;
+  transform: scale(1);
+}
 .milestones .is-current .step-dot {
   border-color: var(--emerald);
   background: var(--mint);
@@ -501,13 +536,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 }
 .milestones strong { display: block; font-size: 14.5px; letter-spacing: -0.02em; }
 .milestones p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
-.preview-card.is-in .milestones li {
-  opacity: 1;
-  transform: none;
-  transition: opacity 0.5s var(--ease), transform 0.5s var(--ease);
-}
-.preview-card.is-in .milestones li:nth-child(2) { transition-delay: 0.12s; }
-.preview-card.is-in .milestones li:nth-child(3) { transition-delay: 0.24s; opacity: 0.7; }
 
 .section {
   width: min(1180px, calc(100% - 56px));
@@ -741,8 +769,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .reveal,
   .preview-card.is-in .milestones li,
   .score-ring .value,
-  .bar-fill {
+  .bar-fill,
+  .milestone-line-fill,
+  .step-dot,
+  .step-dot svg {
     transition: none !important;
   }
   .reveal { opacity: 1; transform: none; }
+  .preview-card.is-in .score-ring .value { stroke-dashoffset: 0; }
+  .preview-card.is-in .milestone-line-fill { height: 100%; }
 }
