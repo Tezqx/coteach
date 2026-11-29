@@ -18,7 +18,7 @@ def install(app):
         path = request.url.path
         if not path.startswith("/api/"):
             response = await call_next(request)
-            if path == "/":
+            if path in {"/", "/app"}:
                 response.headers["Cache-Control"] = "no-cache"
             return response
         if request.method not in ("GET", "HEAD", "OPTIONS"):

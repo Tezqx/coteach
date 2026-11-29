@@ -133,7 +133,7 @@ CoTeach is a minimal AI professional growth coach for teachers in Kazakhstan —
   - необязательная [схема Action](chatgpt_edu/action_openapi.yaml).
 - **Паспорт проекта, инструкция запуска и проверочный пример:** [`PASSPORT.md`](PASSPORT.md), а также [`PASSPORT.docx`](PASSPORT.docx), чтобы приложить в workspace.
 - **Проверочный урок (синтетический):** [`samples/test_lesson_7_linear_function.pptx`](samples/test_lesson_7_linear_function.pptx), текстовая версия — [`.txt`](samples/test_lesson_7_linear_function.txt).
-- **Веб-версия (дополнительно):** https://coteach-84g6.onrender.com. Бесплатный Render, первая загрузка занимает около 50 с.
+- **Веб-версия (дополнительно):** https://coteach-84g6.onrender.com — стартовая страница; рабочий кабинет учителя открывается на https://coteach-84g6.onrender.com/app. Бесплатный Render, первая загрузка занимает около 50 с.
 
 ## Features
 
@@ -198,7 +198,7 @@ teachercoach/
     db.py            # SQLite / PostgreSQL helpers
     schemas.py       # Pydantic feedback, program, and report schemas
     extract.py       # .txt / .docx / .pdf / .pptx text extraction
-  static/            # Single-page UI (index.html, styles.css, app.js, program.js)
+  static/            # Landing (landing.html) and teacher app (index.html, styles.css, app.js, program.js)
   brand/             # Logo and hero images (served at /brand/...)
   samples/           # Sample lesson plans (Russian and Kazakh) + synthetic MVP test lesson
   chatgpt_edu/       # ChatGPT Edu GPT package (instructions, knowledge, publish guide)

@@ -1,4 +1,4 @@
-"""FastAPI application: API + single-page frontend."""
+"""FastAPI application: marketing landing, teacher workspace, and API."""
 
 from __future__ import annotations
 
@@ -55,7 +55,12 @@ if STATIC.exists():
 
 
 @app.get("/")
-def index() -> FileResponse:
+def landing() -> FileResponse:
+    return FileResponse(STATIC / "landing.html")
+
+
+@app.get("/app")
+def teacher_app() -> FileResponse:
     return FileResponse(STATIC / "index.html")
 
 
