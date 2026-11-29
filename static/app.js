@@ -7,7 +7,7 @@ const I18N = {
     tabProgress: "My progress",
     teacherName: "Your name",
     subject: "Subject",
-    grade: "Grade",
+    grade: "Audience / level",
     materialType: "Material type",
     materialText: "Paste a lesson plan, presentation text, transcript, or student work",
     upload: "Or upload a file (.txt, .docx, .pdf, .pptx)",
@@ -15,11 +15,30 @@ const I18N = {
     analyzing: "Analyzing the lesson, this may take up to a minute…",
     demoBanner: "Demo mode — no API key configured. Showing sample feedback so you can try every screen.",
     types: {
-      lesson_plan: "Lesson plan",
-      presentation_text: "Presentation text",
-      transcript: "Lesson transcript",
-      student_work: "Student work",
+      lesson_plan: "Lesson / session plan",
+      lecture: "Lecture",
+      seminar: "Seminar",
+      webinar: "Webinar",
+      presentation_text: "Presentation",
+      transcript: "Transcript",
+      student_work: "Learner work",
     },
+    teachingContext: "Teaching setting",
+    contextSchool: "School",
+    contextUniversity: "University",
+    contextOnline: "Online school / courses",
+    audienceYear1: "1st year",
+    audienceYear2: "2nd year",
+    audienceYear3: "3rd year",
+    audienceYear4: "4th year",
+    audienceMasters: "Master’s",
+    audienceDoctoral: "Doctoral / PhD",
+    audienceBeginner: "Beginners",
+    audienceIntermediate: "Intermediate",
+    audienceAdvanced: "Advanced",
+    audienceAdults: "Adults",
+    audienceMixed: "Mixed group",
+    schoolGrade: "Grade",
     summary: "Summary",
     rubric: "Rubric (1–4)",
     strengths: "Strengths",
@@ -40,7 +59,7 @@ const I18N = {
     errorGeneric: "Something went wrong. Please try again.",
     fileTooLarge: "This file is larger than 20 MB. Please upload a smaller file or paste the text.",
     priority: { high: "High", medium: "Medium", low: "Low" },
-    meta: (d) => `${d.subject}, grade ${d.grade} · ${d.materialType} · ${d.when}`,
+    meta: (d) => `${d.subject}, ${d.grade} · ${d.materialType} · ${d.when}`,
   },
   ru: {
     tagline: "ИИ-коуч профессионального роста для учителей Казахстана",
@@ -48,7 +67,7 @@ const I18N = {
     tabProgress: "Мой прогресс",
     teacherName: "Ваше имя",
     subject: "Предмет",
-    grade: "Класс",
+    grade: "Аудитория / уровень",
     materialType: "Тип материала",
     materialText: "Вставьте план урока, текст презентации, транскрипт или работу ученика",
     upload: "Или загрузите файл (.txt, .docx, .pdf, .pptx)",
@@ -56,11 +75,30 @@ const I18N = {
     analyzing: "Анализирую урок, это может занять до минуты…",
     demoBanner: "Демо-режим — ключ API не задан. Показана примерная обратная связь, чтобы можно было пройти все экраны.",
     types: {
-      lesson_plan: "План урока",
-      presentation_text: "Текст презентации",
-      transcript: "Транскрипт урока",
-      student_work: "Работа ученика",
+      lesson_plan: "План урока / занятия",
+      lecture: "Лекция",
+      seminar: "Семинар",
+      webinar: "Вебинар",
+      presentation_text: "Презентация",
+      transcript: "Транскрипт",
+      student_work: "Работа ученика / студента",
     },
+    teachingContext: "Формат обучения",
+    contextSchool: "Школа",
+    contextUniversity: "Университет",
+    contextOnline: "Онлайн-школа / курсы",
+    audienceYear1: "1 курс",
+    audienceYear2: "2 курс",
+    audienceYear3: "3 курс",
+    audienceYear4: "4 курс",
+    audienceMasters: "Магистратура",
+    audienceDoctoral: "Докторантура",
+    audienceBeginner: "Начинающие",
+    audienceIntermediate: "Средний уровень",
+    audienceAdvanced: "Продвинутые",
+    audienceAdults: "Взрослые",
+    audienceMixed: "Смешанная группа",
+    schoolGrade: "Класс",
     summary: "Краткий обзор",
     rubric: "Рубрика (1–4)",
     strengths: "Сильные стороны",
@@ -81,7 +119,7 @@ const I18N = {
     errorGeneric: "Что-то пошло не так. Попробуйте ещё раз.",
     fileTooLarge: "Файл больше 20 МБ. Загрузите файл поменьше или вставьте текст.",
     priority: { high: "Высокий", medium: "Средний", low: "Низкий" },
-    meta: (d) => `${d.subject}, ${d.grade} класс · ${d.materialType} · ${d.when}`,
+    meta: (d) => `${d.subject}, ${d.grade} · ${d.materialType} · ${d.when}`,
   },
   kk: {
     tagline: "Қазақстан мұғалімдеріне арналған кәсіби дамудың ЖИ-коучі",
@@ -89,7 +127,7 @@ const I18N = {
     tabProgress: "Менің прогресім",
     teacherName: "Атыңыз",
     subject: "Пән",
-    grade: "Сынып",
+    grade: "Аудитория / деңгей",
     materialType: "Материал түрі",
     materialText: "Сабақ жоспарын, презентация мәтінін, транскрипті немесе оқушы жұмысын қойыңыз",
     upload: "Немесе файл жүктеңіз (.txt, .docx, .pdf, .pptx)",
@@ -97,11 +135,30 @@ const I18N = {
     analyzing: "Сабақ талданып жатыр, бұл бір минутқа дейін созылуы мүмкін…",
     demoBanner: "Демо-режим — API кілті берілмеген. Барлық экранды көру үшін үлгілік кері байланыс көрсетіледі.",
     types: {
-      lesson_plan: "Сабақ жоспары",
-      presentation_text: "Презентация мәтіні",
-      transcript: "Сабақ транскрипті",
-      student_work: "Оқушы жұмысы",
+      lesson_plan: "Сабақ / сабақ жоспары",
+      lecture: "Дәріс",
+      seminar: "Семинар",
+      webinar: "Вебинар",
+      presentation_text: "Презентация",
+      transcript: "Транскрипт",
+      student_work: "Оқушы / студент жұмысы",
     },
+    teachingContext: "Оқыту форматы",
+    contextSchool: "Мектеп",
+    contextUniversity: "Университет",
+    contextOnline: "Онлайн-мектеп / курстар",
+    audienceYear1: "1 курс",
+    audienceYear2: "2 курс",
+    audienceYear3: "3 курс",
+    audienceYear4: "4 курс",
+    audienceMasters: "Магистратура",
+    audienceDoctoral: "Докторантура",
+    audienceBeginner: "Бастаушылар",
+    audienceIntermediate: "Орта деңгей",
+    audienceAdvanced: "Озық деңгей",
+    audienceAdults: "Ересектер",
+    audienceMixed: "Аралас топ",
+    schoolGrade: "Сынып",
     summary: "Қысқаша шолу",
     rubric: "Рубрика (1–4)",
     strengths: "Күшті жақтары",
@@ -122,7 +179,7 @@ const I18N = {
     errorGeneric: "Қате шықты. Қайта көріңіз.",
     fileTooLarge: "Файл 20 МБ-тан үлкен. Кішірек файл жүктеңіз немесе мәтінді қойыңыз.",
     priority: { high: "Жоғары", medium: "Орташа", low: "Төмен" },
-    meta: (d) => `${d.subject}, ${d.grade}-сынып · ${d.materialType} · ${d.when}`,
+    meta: (d) => `${d.subject}, ${d.grade} · ${d.materialType} · ${d.when}`,
   },
 };
 
@@ -201,6 +258,80 @@ function refreshIcons() {
   }
 }
 
+
+function currentTeachingContext() {
+  return $("teaching-context")?.value
+    || $("p-teaching-context")?.value
+    || (typeof accountState !== "undefined" && accountState.user?.teaching_context)
+    || localStorage.getItem("coteach.teachingContext")
+    || "school";
+}
+
+function audienceOptions(context, lang) {
+  const i = (I18N[lang] || I18N.ru);
+  if (context === "university") {
+    return [
+      ["year-1", i.audienceYear1],
+      ["year-2", i.audienceYear2],
+      ["year-3", i.audienceYear3],
+      ["year-4", i.audienceYear4],
+      ["masters", i.audienceMasters],
+      ["doctoral", i.audienceDoctoral],
+    ];
+  }
+  if (context === "online_courses") {
+    return [
+      ["beginner", i.audienceBeginner],
+      ["intermediate", i.audienceIntermediate],
+      ["advanced", i.audienceAdvanced],
+      ["adults", i.audienceAdults],
+      ["mixed", i.audienceMixed],
+    ];
+  }
+  return Array.from({ length: 11 }, (_, n) => [String(n + 1), `${i.schoolGrade} ${n + 1}`]);
+}
+
+function fillAudienceSelect(select, context, preferred) {
+  if (!select) return;
+  const current = preferred ?? select.value;
+  const options = audienceOptions(context, state.lang);
+  select.innerHTML = "";
+  options.forEach(([value, label]) => {
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = label;
+    select.appendChild(opt);
+  });
+  if (current && [...select.options].some((opt) => opt.value === current)) select.value = current;
+  else if (context === "school") select.value = localStorage.getItem("coteach.grade") || "7";
+}
+
+function fillAudienceSelects() {
+  const context = currentTeachingContext();
+  ["teaching-context", "p-teaching-context"].forEach((id) => {
+    if ($(id) && !$(id).value) $(id).value = context;
+  });
+  const preferred = $("grade")?.value || $("p-grade")?.value || localStorage.getItem("coteach.grade");
+  fillAudienceSelect($("grade"), $("teaching-context")?.value || context, preferred);
+  fillAudienceSelect($("p-grade"), $("p-teaching-context")?.value || context, $("p-grade")?.value || preferred);
+}
+
+function bindTeachingContext() {
+  ["teaching-context", "p-teaching-context"].forEach((id) => {
+    const select = $(id);
+    if (!select || select.dataset.boundContext) return;
+    select.dataset.boundContext = "1";
+    select.addEventListener("change", () => {
+      const value = select.value;
+      localStorage.setItem("coteach.teachingContext", value);
+      if ($("teaching-context") && id !== "teaching-context") $("teaching-context").value = value;
+      if ($("p-teaching-context") && id !== "p-teaching-context") $("p-teaching-context").value = value;
+      fillAudienceSelects();
+      localStorage.setItem("coteach.grade", $("grade")?.value || $("p-grade")?.value || "");
+    });
+  });
+}
+
 function applyLanguage() {
   const i = t();
   document.documentElement.lang = state.lang;
@@ -213,16 +344,15 @@ function applyLanguage() {
   $("progress-btn").textContent = i.loadProgress;
   $("demo-banner").textContent = i.demoBanner;
 
-  const grade = $("grade");
-  const currentGrade = grade.value;
-  grade.innerHTML = "";
-  for (let n = 1; n <= 11; n += 1) {
-    const opt = document.createElement("option");
-    opt.value = String(n);
-    opt.textContent = String(n);
-    grade.appendChild(opt);
-  }
-  if (currentGrade) grade.value = currentGrade;
+  ["teaching-context", "p-teaching-context"].forEach((id) => {
+    const select = $(id);
+    if (!select) return;
+    [...select.options].forEach((opt) => {
+      const labels = { school: i.contextSchool, university: i.contextUniversity, online_courses: i.contextOnline };
+      opt.textContent = labels[opt.value] || opt.value;
+    });
+  });
+  if (typeof fillAudienceSelects === "function") fillAudienceSelects();
 
   const typeSelect = $("material-type");
   const currentType = typeSelect.value;
@@ -541,6 +671,7 @@ function init() {
   $("progress-name").value = savedName;
   if (!I18N[state.lang]) state.lang = "en";
   initProgram();
+  bindTeachingContext();
   applyLanguage();
   loadConfig();
 

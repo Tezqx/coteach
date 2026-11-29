@@ -61,6 +61,11 @@ def install(app):
     def me(request: Request):
         return {"account": accounts.public_account(accounts.current(request))}
 
+    @app.patch("/api/auth/profile")
+    def update_profile(payload: accounts.ProfileUpdate, request: Request):
+        account = accounts.update_profile(accounts.current(request), payload)
+        return {"account": accounts.public_account(account)}
+
     @app.post("/api/auth/logout")
     def logout(request: Request):
         accounts.logout(request.cookies.get(accounts.COOKIE))

@@ -1,14 +1,14 @@
 /* Session secrets live exclusively in HttpOnly cookies, never localStorage. */
-const accountState = { user: null, register: false, init: null, profileChart: null };
+const accountState = { user: null, register: false, init: null, profileChart: null, step: 1, pendingProfile: false };
 const ACCOUNT_COPY = {
   ru: {
-    welcomeEyebrow: "ЛИЧНОЕ ПРОСТРАНСТВО УЧИТЕЛЯ", welcome: "Ваш следующий шаг — сильный урок.", welcomeText: "Сохраняйте идеи, наблюдайте за своим ростом и пробуйте новое вместе с CoTeach.", welcomeNote: "Каждый разобранный урок — часть вашего профессионального пути.", login: "Войти", register: "Создать аккаунт", loginTitle: "С возвращением", loginText: "Войдите, чтобы продолжить свою практику.", registerTitle: "Начнём ваш путь", registerText: "Создайте личный кабинет для уроков и программ роста.", displayName: "Ваше имя", username: "Логин", usernameHint: "3–32 символа: латинские буквы, цифры, точка, дефис или _", email: "Электронная почта", identifier: "Почта или логин", password: "Пароль", passwordHint: "От 8 до 128 символов", remember: "Запомнить меня", rememberNote: "Сохраним вход на этом устройстве на 30 дней. Без этой отметки — сеанс браузера, до 12 часов.", backToAccount: "Вернуться в текущий аккаунт", profile: "Мой профиль", addAccount: "Добавить аккаунт", logout: "Выйти", yourPractice: "ВАША ПРАКТИКА", profileIntro: "Ваши уроки, активность и маленькие победы в одном месте.", activity: "Активность за 12 недель", activityNote: "Считаем завершённые разборы уроков и отправленные недели программы. Вход на сайт сам по себе не добавляет активность.", lessonCount: "Разобрано уроков", activeDays: "Дней практики", streak: "Дней подряд", completed: "Программ завершено", rankTitle: "Игровое звание CoTeach", ranks: ["Начинающий", "Практикант", "Доцент", "Учитель", "Профессор", "Академик", "Легенда CoTeach"], beforeRank: "Первый шаг впереди", beforeRankText: "Загрузите первый урок и получите разбор, чтобы открыть своё звание.", rankNote: "Звание определяется лучшим сохранённым баллом за урок или неделю программы и не снижается. Это игровое достижение, а не квалификация.", nextRank: "Следующее звание", maxRank: "Высшее звание достигнуто", best: "Лучший результат", rankRules: "Как получать звания", thresholds: ["0–1,00", "1,01–1,49", "1,50–1,99", "2,00–2,49", "2,50–3,49", "3,50–3,99", "4,00"], scoreChart: "Как меняются ваши уроки", noScores: "После первого разбора здесь появится график баллов.", start: "Разобрать урок", refresh: "Обновить", loading: "Загружаем профиль…", retry: "Не удалось загрузить профиль. Попробуйте обновить.", week: "Неделя", events: "Завершённых действий", auth_invalid: "Неверная почта, логин или пароль.", auth_exists: "Этот логин или почта уже заняты. Попробуйте войти или выберите другие.", auth_username: "Используйте логин из 3–32 латинских букв, цифр и символов . _ -", auth_fields: "Проверьте поля формы. Пароль при регистрации — не меньше 8 символов.", auth_rate_limit: "Слишком много попыток. Повторите через 15 минут.", auth_origin: "Обновите страницу и попробуйте ещё раз.", auth_network: "Не удалось подключиться. Проверьте соединение и повторите.", sessionExpired: "Войдите в аккаунт, чтобы продолжить.", accountOnly: "История доступна только в вашем аккаунте.", score: "Средний балл"
+    welcomeEyebrow: "ЛИЧНОЕ ПРОСТРАНСТВО УЧИТЕЛЯ", welcome: "Ваш следующий шаг — сильный урок.", welcomeText: "Сохраняйте идеи, наблюдайте за своим ростом и пробуйте новое вместе с CoTeach.", welcomeNote: "Каждый разобранный урок — часть вашего профессионального пути.", login: "Войти", register: "Создать аккаунт", loginTitle: "С возвращением", loginText: "Войдите, чтобы продолжить свою практику.", registerTitle: "Начнём ваш путь", registerText: "Создайте личный кабинет для уроков и программ роста.", displayName: "Ваше имя", username: "Логин", usernameHint: "3–32 символа: латинские буквы, цифры, точка, дефис или _", email: "Электронная почта", identifier: "Почта или логин", password: "Пароль", passwordHint: "От 8 до 128 символов", remember: "Запомнить меня", rememberNote: "Сохраним вход на этом устройстве на 30 дней. Без этой отметки — сеанс браузера, до 12 часов.", backToAccount: "Вернуться в текущий аккаунт", profile: "Мой профиль", addAccount: "Добавить аккаунт", logout: "Выйти", yourPractice: "ВАША ПРАКТИКА", profileIntro: "Ваши уроки, активность и маленькие победы в одном месте.", activity: "Активность за 12 недель", activityNote: "Считаем завершённые разборы уроков и отправленные недели программы. Вход на сайт сам по себе не добавляет активность.", lessonCount: "Разобрано уроков", activeDays: "Дней практики", streak: "Дней подряд", completed: "Программ завершено", rankTitle: "Игровое звание CoTeach", ranks: ["Начинающий", "Практикант", "Доцент", "Учитель", "Профессор", "Академик", "Легенда CoTeach"], beforeRank: "Первый шаг впереди", beforeRankText: "Загрузите первый урок и получите разбор, чтобы открыть своё звание.", rankNote: "Звание определяется лучшим сохранённым баллом за урок или неделю программы и не снижается. Это игровое достижение, а не квалификация.", nextRank: "Следующее звание", maxRank: "Высшее звание достигнуто", best: "Лучший результат", rankRules: "Как получать звания", thresholds: ["0–1,00", "1,01–1,49", "1,50–1,99", "2,00–2,49", "2,50–3,49", "3,50–3,99", "4,00"], scoreChart: "Как меняются ваши уроки", noScores: "После первого разбора здесь появится график баллов.", start: "Разобрать урок", refresh: "Обновить", loading: "Загружаем профиль…", retry: "Не удалось загрузить профиль. Попробуйте обновить.", week: "Неделя", events: "Завершённых действий", auth_invalid: "Неверная почта, логин или пароль.", auth_exists: "Этот логин или почта уже заняты. Попробуйте войти или выберите другие.", auth_username: "Используйте логин из 3–32 латинских букв, цифр и символов . _ -", auth_fields: "Проверьте поля формы. Пароль при регистрации — не меньше 8 символов.", auth_rate_limit: "Слишком много попыток. Повторите через 15 минут.", auth_origin: "Обновите страницу и попробуйте ещё раз.", auth_network: "Не удалось подключиться. Проверьте соединение и повторите.", sessionExpired: "Войдите в аккаунт, чтобы продолжить.", accountOnly: "История доступна только в вашем аккаунте.", onboardingTitle: "Расскажите о своей практике", onboardingText: "Так коуч сможет давать рекомендации именно для школы, вуза или онлайн-курсов.", onboardingIntro: "Несколько коротких вопросов, чтобы настроить обратную связь под ваш контекст.", whereTeach: "Где вы преподаёте?", contextSchool: "Школа", contextSchoolHint: "1–11 классы", contextUniversity: "Университет", contextUniversityHint: "Бакалавриат, магистратура, аспирантура", contextOnline: "Онлайн-школа / курсы", contextOnlineHint: "Вебинары и дистанционные занятия", experienceLabel: "Опыт преподавания", expLt1: "До 1 года", exp13: "1–3 года", exp37: "3–7 лет", exp7: "7+ лет", primarySubject: "Основной предмет / направление", growthGoal: "Что хотите развить в своих уроках?", goalEngagement: "Вовлечённость и диалог", goalStructure: "Структура и тайминг", goalFeedback: "Обратная связь", goalOnline: "Онлайн-интерактив", goalDiscussion: "Дискуссия и глубина", goalCustom: "Свой вариант", goalCustomPlaceholder: "Опишите, что хотите улучшить", onboardingContinue: "Далее", onboardingCreate: "Создать аккаунт", onboardingSave: "Сохранить и продолжить", onboardingBack: "Назад", onboardingSkip: "Заполнить позже", onboardingRequired: "Выберите место преподавания, опыт, предмет и цель роста.", practiceTitle: "О себе как преподавателе", practiceIntro: "Эти данные помогают коучу подстраивать разбор под школу, вуз или онлайн-курсы. Их можно изменить в любой момент.", practiceSave: "Сохранить профиль", practiceSaved: "Профиль обновлён.", auth_profile: "Проверьте поля практики: место преподавания, опыт, предмет и цель роста.", score: "Средний балл"
   },
   en: {
-    welcomeEyebrow: "YOUR TEACHER WORKSPACE", welcome: "Your next step: a stronger lesson.", welcomeText: "Save ideas, follow your growth and try something new with CoTeach.", welcomeNote: "Every reviewed lesson is part of your professional journey.", login: "Sign in", register: "Create account", loginTitle: "Welcome back", loginText: "Sign in to continue your practice.", registerTitle: "Start your journey", registerText: "Create a private workspace for lessons and growth programs.", displayName: "Your name", username: "Username", usernameHint: "3–32 Latin letters, numbers, dots, hyphens or _", email: "Email", identifier: "Email or username", password: "Password", passwordHint: "8–128 characters", remember: "Remember me", rememberNote: "Stay signed in on this device for 30 days. Otherwise: a browser session, up to 12 hours.", backToAccount: "Return to current account", profile: "My profile", addAccount: "Add account", logout: "Sign out", yourPractice: "YOUR PRACTICE", profileIntro: "Your lessons, activity and small wins, together.", activity: "Activity over 12 weeks", activityNote: "Counts completed lesson reviews and submitted program weeks. Signing in alone does not count.", lessonCount: "Lessons reviewed", activeDays: "Practice days", streak: "Day streak", completed: "Programs completed", rankTitle: "CoTeach game rank", ranks: ["Beginner", "Trainee", "Docent", "Teacher", "Professor", "Academician", "CoTeach Legend"], beforeRank: "Your first step awaits", beforeRankText: "Upload your first lesson and get feedback to unlock your rank.", rankNote: "Based on your best saved lesson or program-week score. An earned rank stays with you. This is a game achievement, not a qualification.", nextRank: "Next rank", maxRank: "Highest rank reached", best: "Best result", rankRules: "How ranks work", thresholds: ["0–1.00", "1.01–1.49", "1.50–1.99", "2.00–2.49", "2.50–3.49", "3.50–3.99", "4.00"], scoreChart: "How your lessons evolve", noScores: "Your score chart will appear after your first review.", start: "Review a lesson", refresh: "Refresh", loading: "Loading profile…", retry: "Could not load your profile. Please refresh.", week: "Week", events: "Completed actions", auth_invalid: "Incorrect email, username or password.", auth_exists: "This username or email is already in use. Sign in or choose another.", auth_username: "Use 3–32 Latin letters, numbers and . _ -", auth_fields: "Check the form. Registration passwords need at least 8 characters.", auth_rate_limit: "Too many attempts. Try again in 15 minutes.", auth_origin: "Refresh the page and try again.", auth_network: "Could not connect. Check your connection and try again.", sessionExpired: "Sign in to continue.", accountOnly: "Your history is private to your account.", score: "Average score"
+    welcomeEyebrow: "YOUR TEACHER WORKSPACE", welcome: "Your next step: a stronger lesson.", welcomeText: "Save ideas, follow your growth and try something new with CoTeach.", welcomeNote: "Every reviewed lesson is part of your professional journey.", login: "Sign in", register: "Create account", loginTitle: "Welcome back", loginText: "Sign in to continue your practice.", registerTitle: "Start your journey", registerText: "Create a private workspace for lessons and growth programs.", displayName: "Your name", username: "Username", usernameHint: "3–32 Latin letters, numbers, dots, hyphens or _", email: "Email", identifier: "Email or username", password: "Password", passwordHint: "8–128 characters", remember: "Remember me", rememberNote: "Stay signed in on this device for 30 days. Otherwise: a browser session, up to 12 hours.", backToAccount: "Return to current account", profile: "My profile", addAccount: "Add account", logout: "Sign out", yourPractice: "YOUR PRACTICE", profileIntro: "Your lessons, activity and small wins, together.", activity: "Activity over 12 weeks", activityNote: "Counts completed lesson reviews and submitted program weeks. Signing in alone does not count.", lessonCount: "Lessons reviewed", activeDays: "Practice days", streak: "Day streak", completed: "Programs completed", rankTitle: "CoTeach game rank", ranks: ["Beginner", "Trainee", "Docent", "Teacher", "Professor", "Academician", "CoTeach Legend"], beforeRank: "Your first step awaits", beforeRankText: "Upload your first lesson and get feedback to unlock your rank.", rankNote: "Based on your best saved lesson or program-week score. An earned rank stays with you. This is a game achievement, not a qualification.", nextRank: "Next rank", maxRank: "Highest rank reached", best: "Best result", rankRules: "How ranks work", thresholds: ["0–1.00", "1.01–1.49", "1.50–1.99", "2.00–2.49", "2.50–3.49", "3.50–3.99", "4.00"], scoreChart: "How your lessons evolve", noScores: "Your score chart will appear after your first review.", start: "Review a lesson", refresh: "Refresh", loading: "Loading profile…", retry: "Could not load your profile. Please refresh.", week: "Week", events: "Completed actions", auth_invalid: "Incorrect email, username or password.", auth_exists: "This username or email is already in use. Sign in or choose another.", auth_username: "Use 3–32 Latin letters, numbers and . _ -", auth_fields: "Check the form. Registration passwords need at least 8 characters.", auth_rate_limit: "Too many attempts. Try again in 15 minutes.", auth_origin: "Refresh the page and try again.", auth_network: "Could not connect. Check your connection and try again.", sessionExpired: "Sign in to continue.", accountOnly: "Your history is private to your account.", onboardingTitle: "Tell us about your practice", onboardingText: "The coach can then tailor feedback for school, university, or online courses.", onboardingIntro: "A few short questions so feedback fits your teaching context.", whereTeach: "Where do you teach?", contextSchool: "School", contextSchoolHint: "Grades 1–11", contextUniversity: "University", contextUniversityHint: "Bachelor’s, master’s, doctoral", contextOnline: "Online school / courses", contextOnlineHint: "Webinars and remote sessions", experienceLabel: "Teaching experience", expLt1: "Under 1 year", exp13: "1–3 years", exp37: "3–7 years", exp7: "7+ years", primarySubject: "Main subject / field", growthGoal: "What do you want to develop in your lessons?", goalEngagement: "Engagement and dialogue", goalStructure: "Structure and timing", goalFeedback: "Feedback to learners", goalOnline: "Online interaction", goalDiscussion: "Discussion and depth", goalCustom: "Something else", goalCustomPlaceholder: "Describe what you want to improve", onboardingContinue: "Continue", onboardingCreate: "Create account", onboardingSave: "Save and continue", onboardingBack: "Back", onboardingSkip: "I’ll do this later", onboardingRequired: "Choose your teaching setting, experience, subject, and growth goal.", practiceTitle: "About your teaching", practiceIntro: "This helps the coach tailor reviews for school, university, or online courses. You can edit it anytime.", practiceSave: "Save profile", practiceSaved: "Profile updated.", auth_profile: "Check your practice fields: teaching setting, experience, subject, and growth goal.", score: "Average score"
   },
   kk: {
-    welcomeEyebrow: "МҰҒАЛІМНІҢ ЖЕКЕ КЕҢІСТІГІ", welcome: "Келесі қадамыңыз — нәтижелі сабақ.", welcomeText: "Идеяларды сақтаңыз, дамуыңызды бақылаңыз және CoTeach-пен жаңаны сынап көріңіз.", welcomeNote: "Әр талданған сабақ — кәсіби жолыңыздың бір бөлігі.", login: "Кіру", register: "Аккаунт ашу", loginTitle: "Қайта қош келдіңіз", loginText: "Тәжірибеңізді жалғастыру үшін кіріңіз.", registerTitle: "Жолыңызды бастайық", registerText: "Сабақтар мен даму бағдарламаларына арналған жеке кабинет ашыңыз.", displayName: "Атыңыз", username: "Логин", usernameHint: "3–32 латын әрпі, цифр, нүкте, дефис немесе _", email: "Электрондық пошта", identifier: "Пошта немесе логин", password: "Құпиясөз", passwordHint: "8–128 таңба", remember: "Мені есте сақтау", rememberNote: "Осы құрылғыда 30 күн кіріп тұрасыз. Белгісіз — браузер сеансы, 12 сағатқа дейін.", backToAccount: "Ағымдағы аккаунтқа оралу", profile: "Менің профилім", addAccount: "Аккаунт қосу", logout: "Шығу", yourPractice: "СІЗДІҢ ТӘЖІРИБЕҢІЗ", profileIntro: "Сабақтарыңыз, белсенділігіңіз және шағын жетістіктеріңіз бір жерде.", activity: "12 аптадағы белсенділік", activityNote: "Аяқталған сабақ талдаулары мен бағдарлама апталары есептеледі. Сайтқа кірудің өзі есептелмейді.", lessonCount: "Талданған сабақтар", activeDays: "Тәжірибе күндері", streak: "Қатарынан күндер", completed: "Аяқталған бағдарламалар", rankTitle: "CoTeach ойын атағы", ranks: ["Бастаушы", "Практикант", "Доцент", "Мұғалім", "Профессор", "Академик", "CoTeach аңызы"], beforeRank: "Алғашқы қадам алда", beforeRankText: "Атағыңызды ашу үшін алғашқы сабақты жүктеп, талдау алыңыз.", rankNote: "Атақ сабақ немесе бағдарлама аптасының ең жақсы сақталған ұпайына негізделеді және төмендемейді. Бұл біліктілік емес, ойын жетістігі.", nextRank: "Келесі атақ", maxRank: "Ең жоғары атаққа жеттіңіз", best: "Үздік нәтиже", rankRules: "Атақ алу шарттары", thresholds: ["0–1,00", "1,01–1,49", "1,50–1,99", "2,00–2,49", "2,50–3,49", "3,50–3,99", "4,00"], scoreChart: "Сабақтарыңыздың өзгеруі", noScores: "Алғашқы талдаудан кейін ұпайлар графигі пайда болады.", start: "Сабақты талдау", refresh: "Жаңарту", loading: "Профиль жүктелуде…", retry: "Профиль жүктелмеді. Қайта жаңартыңыз.", week: "Апта", events: "Аяқталған әрекеттер", auth_invalid: "Пошта, логин немесе құпиясөз қате.", auth_exists: "Логин немесе пошта қолданылуда. Кіріңіз немесе басқасын таңдаңыз.", auth_username: "3–32 латын әрпін, цифрды және . _ - таңбаларын қолданыңыз", auth_fields: "Пішінді тексеріңіз. Тіркелу құпиясөзі кемінде 8 таңба болуы керек.", auth_rate_limit: "Әрекет тым көп. 15 минуттан кейін қайталаңыз.", auth_origin: "Бетті жаңартып, қайта көріңіз.", auth_network: "Қосылу мүмкін болмады. Байланысты тексеріңіз.", sessionExpired: "Жалғастыру үшін аккаунтқа кіріңіз.", accountOnly: "Тарих тек сіздің аккаунтыңызда қолжетімді.", score: "Орташа ұпай"
+    welcomeEyebrow: "МҰҒАЛІМНІҢ ЖЕКЕ КЕҢІСТІГІ", welcome: "Келесі қадамыңыз — нәтижелі сабақ.", welcomeText: "Идеяларды сақтаңыз, дамуыңызды бақылаңыз және CoTeach-пен жаңаны сынап көріңіз.", welcomeNote: "Әр талданған сабақ — кәсіби жолыңыздың бір бөлігі.", login: "Кіру", register: "Аккаунт ашу", loginTitle: "Қайта қош келдіңіз", loginText: "Тәжірибеңізді жалғастыру үшін кіріңіз.", registerTitle: "Жолыңызды бастайық", registerText: "Сабақтар мен даму бағдарламаларына арналған жеке кабинет ашыңыз.", displayName: "Атыңыз", username: "Логин", usernameHint: "3–32 латын әрпі, цифр, нүкте, дефис немесе _", email: "Электрондық пошта", identifier: "Пошта немесе логин", password: "Құпиясөз", passwordHint: "8–128 таңба", remember: "Мені есте сақтау", rememberNote: "Осы құрылғыда 30 күн кіріп тұрасыз. Белгісіз — браузер сеансы, 12 сағатқа дейін.", backToAccount: "Ағымдағы аккаунтқа оралу", profile: "Менің профилім", addAccount: "Аккаунт қосу", logout: "Шығу", yourPractice: "СІЗДІҢ ТӘЖІРИБЕҢІЗ", profileIntro: "Сабақтарыңыз, белсенділігіңіз және шағын жетістіктеріңіз бір жерде.", activity: "12 аптадағы белсенділік", activityNote: "Аяқталған сабақ талдаулары мен бағдарлама апталары есептеледі. Сайтқа кірудің өзі есептелмейді.", lessonCount: "Талданған сабақтар", activeDays: "Тәжірибе күндері", streak: "Қатарынан күндер", completed: "Аяқталған бағдарламалар", rankTitle: "CoTeach ойын атағы", ranks: ["Бастаушы", "Практикант", "Доцент", "Мұғалім", "Профессор", "Академик", "CoTeach аңызы"], beforeRank: "Алғашқы қадам алда", beforeRankText: "Атағыңызды ашу үшін алғашқы сабақты жүктеп, талдау алыңыз.", rankNote: "Атақ сабақ немесе бағдарлама аптасының ең жақсы сақталған ұпайына негізделеді және төмендемейді. Бұл біліктілік емес, ойын жетістігі.", nextRank: "Келесі атақ", maxRank: "Ең жоғары атаққа жеттіңіз", best: "Үздік нәтиже", rankRules: "Атақ алу шарттары", thresholds: ["0–1,00", "1,01–1,49", "1,50–1,99", "2,00–2,49", "2,50–3,49", "3,50–3,99", "4,00"], scoreChart: "Сабақтарыңыздың өзгеруі", noScores: "Алғашқы талдаудан кейін ұпайлар графигі пайда болады.", start: "Сабақты талдау", refresh: "Жаңарту", loading: "Профиль жүктелуде…", retry: "Профиль жүктелмеді. Қайта жаңартыңыз.", week: "Апта", events: "Аяқталған әрекеттер", auth_invalid: "Пошта, логин немесе құпиясөз қате.", auth_exists: "Логин немесе пошта қолданылуда. Кіріңіз немесе басқасын таңдаңыз.", auth_username: "3–32 латын әрпін, цифрды және . _ - таңбаларын қолданыңыз", auth_fields: "Пішінді тексеріңіз. Тіркелу құпиясөзі кемінде 8 таңба болуы керек.", auth_rate_limit: "Әрекет тым көп. 15 минуттан кейін қайталаңыз.", auth_origin: "Бетті жаңартып, қайта көріңіз.", auth_network: "Қосылу мүмкін болмады. Байланысты тексеріңіз.", sessionExpired: "Жалғастыру үшін аккаунтқа кіріңіз.", accountOnly: "Тарих тек сіздің аккаунтыңызда қолжетімді.", onboardingTitle: "Тәжірибеңіз туралы айтыңыз", onboardingText: "Коуч мектеп, жоғары оқу орны немесе онлайн-курстарға сай ұсыныс бере алады.", onboardingIntro: "Кері байланысты сіздің контекстіңізге бейімдеу үшін бірнеше қысқа сұрақ.", whereTeach: "Қайда сабақ бересіз?", contextSchool: "Мектеп", contextSchoolHint: "1–11 сыныптар", contextUniversity: "Университет", contextUniversityHint: "Бакалавриат, магистратура, докторантура", contextOnline: "Онлайн-мектеп / курстар", contextOnlineHint: "Вебинарлар мен қашықтан сабақтар", experienceLabel: "Оқыту өтілі", expLt1: "1 жылға дейін", exp13: "1–3 жыл", exp37: "3–7 жыл", exp7: "7+ жыл", primarySubject: "Негізгі пән / бағыт", growthGoal: "Сабақтарыңызда нені дамытқыңыз келеді?", goalEngagement: "Тартқыштық пен диалог", goalStructure: "Құрылым мен тайминг", goalFeedback: "Кері байланыс", goalOnline: "Онлайн-интерактив", goalDiscussion: "Пікірталас пен тереңдік", goalCustom: "Өз нұсқам", goalCustomPlaceholder: "Нені жақсартқыңыз келетінін жазыңыз", onboardingContinue: "Келесі", onboardingCreate: "Аккаунт құру", onboardingSave: "Сақтап жалғастыру", onboardingBack: "Артқа", onboardingSkip: "Кейінірек толтыру", onboardingRequired: "Оқыту орнын, өтілді, пәнді және даму мақсатын таңдаңыз.", practiceTitle: "Оқытушы ретінде өзім туралы", practiceIntro: "Бұл деректер коучқа талдауды мектепке, жоғары оқу орнына немесе онлайн-курстарға бейімдеуге көмектеседі. Кез келген уақытта өзгертуге болады.", practiceSave: "Профильді сақтау", practiceSaved: "Профиль жаңартылды.", auth_profile: "Тәжірибе өрістерін тексеріңіз: оқыту орны, өтіл, пән және даму мақсаты.", score: "Орташа ұпай"
   }
 };
 
@@ -31,18 +31,43 @@ window.fetch = async (input, options = {}) => {
 function applyAccountLanguage() {
   const i = ac();
   document.querySelectorAll("[data-acopy]").forEach(el => { if (typeof i[el.dataset.acopy] === "string") el.textContent = i[el.dataset.acopy]; });
-  $("auth-title").textContent = accountState.register ? i.registerTitle : i.loginTitle;
-  document.querySelector(".auth-subtitle").textContent = accountState.register ? i.registerText : i.loginText;
-  $("auth-submit").textContent = accountState.register ? i.register : i.login;
-  document.querySelectorAll("[data-auth-lang]").forEach(btn => btn.classList.toggle("is-active", btn.dataset.authLang === state.lang));
-  if (accountState.user) {
-    ["teacher-name", "progress-name", "p-name"].forEach(id => { $(id).readOnly = true; $(id).title = i.accountOnly; });
-    $("tab-profile").setAttribute("aria-label", `${i.profile}: ${accountState.user.display_name}`);
-    if (!$("view-profile").classList.contains("hidden")) loadProfile();
+  const onboarding = accountState.step === 2;
+  if (onboarding) {
+    $("auth-title").textContent = i.onboardingTitle;
+    document.querySelector(".auth-subtitle").textContent = i.onboardingText;
+    $("auth-submit").textContent = accountState.pendingProfile ? i.onboardingSave : i.onboardingCreate;
+  } else {
+    $("auth-title").textContent = accountState.register ? i.registerTitle : i.loginTitle;
+    document.querySelector(".auth-subtitle").textContent = accountState.register ? i.registerText : i.loginText;
+    $("auth-submit").textContent = accountState.register ? i.onboardingContinue : i.login;
   }
+  const custom = $("onboard-goal-custom");
+  if (custom) custom.placeholder = i.goalCustomPlaceholder;
+  document.querySelectorAll("[data-auth-lang]").forEach(btn => btn.classList.toggle("is-active", btn.dataset.authLang === state.lang));
+  if (accountState.user && $("tab-profile")) {
+    ["teacher-name", "progress-name", "p-name"].forEach(id => { if ($(id)) { $(id).readOnly = true; $(id).title = i.accountOnly; } });
+    $("tab-profile").setAttribute("aria-label", `${i.profile}: ${accountState.user.display_name}`);
+    if ($("view-profile") && !$("view-profile").classList.contains("hidden")) loadProfile();
+  }
+}
+function showAuthStep(step) {
+  accountState.step = step;
+  const onboarding = step === 2;
+  const credentials = $("auth-credentials");
+  const panel = $("auth-onboarding");
+  if (credentials) credentials.classList.toggle("hidden", onboarding);
+  if (panel) { panel.classList.toggle("hidden", !onboarding); panel.hidden = !onboarding; }
+  document.querySelector(".auth-tabs")?.classList.toggle("hidden", onboarding);
+  $("auth-back-step")?.classList.toggle("hidden", !onboarding);
+  $("auth-skip")?.classList.toggle("hidden", !(onboarding && accountState.pendingProfile));
+  $("auth-cancel")?.classList.toggle("hidden", onboarding || !accountState.user || accountState.pendingProfile);
+  $("auth-password").required = !onboarding;
+  $("auth-identifier").required = !onboarding && !accountState.register;
+  applyAccountLanguage();
 }
 function authMode(register) {
   accountState.register = register;
+  accountState.pendingProfile = false;
   $("register-fields").classList.toggle("hidden", !register);
   $("login-identifier-field").classList.toggle("hidden", register);
   $("auth-identifier").required = !register; $("auth-identifier").disabled = register;
@@ -51,7 +76,58 @@ function authMode(register) {
   $("auth-password").autocomplete = register ? "new-password" : "current-password";
   $("password-hint").classList.toggle("hidden", !register);
   $("auth-login-tab").setAttribute("aria-pressed", String(!register)); $("auth-register-tab").setAttribute("aria-pressed", String(register));
-  showError($("auth-error"), ""); applyAccountLanguage();
+  showError($("auth-error"), "");
+  showAuthStep(1);
+}
+function bindPracticeChoice(root, key, value) {
+  if (!root) return;
+  root.querySelectorAll(`[data-practice="${key}"]`).forEach(btn => {
+    const on = btn.dataset.value === value;
+    btn.classList.toggle("is-active", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+}
+function practiceIds(prefix) {
+  return { teaching_context: `${prefix}-context`, experience_years: `${prefix}-experience`, growth_goal: `${prefix}-goal`, subject: `${prefix}-subject`, custom: `${prefix}-goal-custom` };
+}
+function selectedPractice(key, prefix = "onboard") {
+  return ($(practiceIds(prefix)[key])?.value || "").trim();
+}
+function setPracticeValue(key, value, root = document, prefix = "onboard") {
+  const ids = practiceIds(prefix);
+  if ($(ids[key])) $(ids[key]).value = value;
+  bindPracticeChoice(root, key, value);
+  if (key === "growth_goal") {
+    const custom = $(ids.custom);
+    if (custom) {
+      const known = ["engagement","structure","feedback","online_interaction","discussion_depth","custom"];
+      const isCustom = value === "custom" || (value && !known.includes(value));
+      custom.classList.toggle("hidden", !isCustom);
+      if (isCustom && value !== "custom") custom.value = value;
+    }
+  }
+}
+function collectPractice(required, prefix = "onboard") {
+  const i = ac();
+  const ids = practiceIds(prefix);
+  const context = selectedPractice("teaching_context", prefix);
+  const experience = selectedPractice("experience_years", prefix);
+  const subject = ($(ids.subject)?.value || "").trim();
+  let goal = selectedPractice("growth_goal", prefix);
+  const custom = ($(ids.custom)?.value || "").trim();
+  if (goal === "custom") goal = custom;
+  if (required && (!context || !experience || !subject || !goal)) {
+    throw new Error(i.onboardingRequired);
+  }
+  return { teaching_context: context || null, experience_years: experience || null, primary_subject: subject || null, growth_goal: goal || null };
+}
+function fillPracticeForm(account, root = document, prefix = "onboard") {
+  if (!account) return;
+  setPracticeValue("teaching_context", account.teaching_context || "", root, prefix);
+  setPracticeValue("experience_years", account.experience_years || "", root, prefix);
+  const ids = practiceIds(prefix);
+  if ($(ids.subject)) $(ids.subject).value = account.primary_subject || "";
+  setPracticeValue("growth_goal", account.growth_goal || "", root, prefix);
 }
 function showAccountScreen() {
   document.body.classList.add("session-pending"); $("auth-screen").classList.remove("hidden");
@@ -61,18 +137,45 @@ function showAccountScreen() {
 function bindAccount() {
   if (!accountState.user) return;
   const name = accountState.user.display_name;
+  const user = accountState.user;
   localStorage.setItem("coteach.teacherName", name);
-  ["teacher-name", "progress-name", "p-name"].forEach(id => { $(id).value = name; $(id).readOnly = true; });
+  ["teacher-name", "progress-name", "p-name"].forEach(id => { if ($(id)) { $(id).value = name; $(id).readOnly = true; } });
+  if (user.teaching_context) {
+    localStorage.setItem("coteach.teachingContext", user.teaching_context);
+    ["teaching-context", "p-teaching-context"].forEach(id => { if ($(id)) $(id).value = user.teaching_context; });
+  }
+  if (user.primary_subject) {
+    if ($("subject") && !$("subject").value) $("subject").value = user.primary_subject;
+    if ($("p-subject") && !$("p-subject").value) $("p-subject").value = user.primary_subject;
+    if (!$("subject")?.value) localStorage.setItem("coteach.subject", user.primary_subject);
+    else if (!localStorage.getItem("coteach.subject")) localStorage.setItem("coteach.subject", $("subject").value);
+  }
+  if (typeof fillAudienceSelects === "function") fillAudienceSelects();
   updateProfile(); applyAccountLanguage();
 }
 function clearAccountData() {
-  ["coteach.teacherName", "coteach.programId", "coteach.view", "coteach.subject", "coteach.grade"].forEach(key => localStorage.removeItem(key));
+  ["coteach.teacherName", "coteach.programId", "coteach.view", "coteach.subject", "coteach.grade", "coteach.teachingContext"].forEach(key => localStorage.removeItem(key));
+}
+function enterWorkspace() {
+  $("auth-password").value = "";
+  $("auth-screen").classList.add("hidden");
+  document.body.classList.remove("session-pending");
+  if (typeof accountState.init === "function") accountState.init();
+  else location.reload();
 }
 async function startAccounts(init) {
   accountState.init = init;
   $("auth-login-tab").onclick = () => authMode(false); $("auth-register-tab").onclick = () => authMode(true);
   document.querySelectorAll("[data-auth-lang]").forEach(btn => btn.onclick = () => { state.lang = btn.dataset.authLang; localStorage.setItem("coteach.lang", state.lang); applyAccountLanguage(); });
   $("auth-cancel").onclick = () => { $("auth-screen").classList.add("hidden"); document.body.classList.remove("session-pending"); applyLanguage(); };
+  $("auth-back-step").onclick = () => { showError($("auth-error"), ""); showAuthStep(1); };
+  $("auth-skip").onclick = () => { if (accountState.pendingProfile) finishAuthSession(accountState.user); };
+  document.getElementById("auth-form").addEventListener("click", event => {
+    const btn = event.target.closest("[data-practice]");
+    if (!btn || !event.currentTarget.contains(btn)) return;
+    setPracticeValue(btn.dataset.practice, btn.dataset.value, event.currentTarget, "onboard");
+    if (btn.dataset.practice === "growth_goal" && btn.dataset.value === "custom") $("onboard-goal-custom")?.focus();
+  });
   $("account-add").onclick = () => { authMode(false); $("auth-identifier").value = ""; $("auth-remember").checked = false; showAccountScreen(); };
   $("account-logout").onclick = async () => {
     $("account-logout").disabled = true;
@@ -84,16 +187,42 @@ async function startAccounts(init) {
     finally { $("account-logout").disabled = false; }
   };
   $("tab-profile").onclick = () => setView("profile");
+  $("auth-form").noValidate = true;
   $("auth-form").onsubmit = async event => {
-    event.preventDefault(); showError($("auth-error"), ""); $("auth-submit").disabled = true;
-    const payload = { password: $("auth-password").value, remember: $("auth-remember").checked };
-    if (accountState.register) Object.assign(payload, { username: $("auth-username").value.trim(), email: $("auth-email").value.trim(), display_name: $("auth-name").value.trim() });
-    else payload.identifier = $("auth-identifier").value.trim();
+    event.preventDefault(); showError($("auth-error"), "");
+    if (accountState.step === 1) {
+      const fields = accountState.register ? ["auth-name", "auth-username", "auth-email", "auth-password"] : ["auth-identifier", "auth-password"];
+      for (const id of fields) {
+        if ($(id) && !$(id).checkValidity()) { $(id).reportValidity(); return; }
+      }
+      if (accountState.register) { showAuthStep(2); return; }
+    }
+    $("auth-submit").disabled = true;
     try {
+      if (accountState.pendingProfile) {
+        const practice = collectPractice(true);
+        const res = await fetch("/api/auth/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(practice) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(ac()[data.detail] || ac().auth_profile);
+        finishAuthSession(data.account);
+        return;
+      }
+      const payload = { password: $("auth-password").value, remember: $("auth-remember").checked };
+      if (accountState.register) Object.assign(payload, { username: $("auth-username").value.trim(), email: $("auth-email").value.trim(), display_name: $("auth-name").value.trim() }, collectPractice(true));
+      else payload.identifier = $("auth-identifier").value.trim();
       const res = await fetch(`/api/auth/${accountState.register ? "register" : "login"}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(ac()[data.detail] || ac().auth_fields);
-      $("auth-password").value = ""; clearAccountData(); location.reload();
+      const account = data.account;
+      if (!accountState.register && account?.needs_onboarding) {
+        accountState.user = account;
+        accountState.pendingProfile = true;
+        fillPracticeForm(account);
+        showAccountScreen();
+        showAuthStep(2);
+        return;
+      }
+      finishAuthSession(account);
     } catch (err) { showError($("auth-error"), err.message || ac().auth_network); }
     finally { $("auth-submit").disabled = false; }
   };
@@ -102,13 +231,31 @@ async function startAccounts(init) {
     const res = await fetch("/api/auth/me");
     if (res.status === 401) { clearAccountData(); showAccountScreen(); return; }
     if (!res.ok) throw new Error();
-    accountState.user = (await res.json()).account;
+    const account = (await res.json()).account;
     const previousId = localStorage.getItem("coteach.accountId");
-    if (previousId !== String(accountState.user.id)) clearAccountData();
-    localStorage.setItem("coteach.accountId", String(accountState.user.id));
-    localStorage.setItem("coteach.teacherName", accountState.user.display_name);
-    init(); $("auth-screen").classList.add("hidden"); document.body.classList.remove("session-pending");
+    if (previousId !== String(account.id)) clearAccountData();
+    if (account.needs_onboarding) {
+      accountState.user = account;
+      accountState.pendingProfile = true;
+      fillPracticeForm(account);
+      showAccountScreen();
+      showAuthStep(2);
+      return;
+    }
+    finishAuthSession(account, { skipClear: previousId === String(account.id) });
   } catch { showAccountScreen(); showError($("auth-error"), ac().auth_network); }
+}
+function finishAuthSession(account, { skipClear = false } = {}) {
+  if (!skipClear) clearAccountData();
+  accountState.user = account;
+  accountState.pendingProfile = false;
+  localStorage.setItem("coteach.accountId", String(account.id));
+  localStorage.setItem("coteach.teacherName", account.display_name);
+  $("auth-password").value = "";
+  $("auth-screen").classList.add("hidden");
+  document.body.classList.remove("session-pending");
+  if (typeof accountState.init === "function") accountState.init();
+  else location.reload();
 }
 async function loadProfile() {
   $("profile-content").textContent = ac().loading; showError($("profile-error"), "");
@@ -128,7 +275,51 @@ function renderAccountProfile(data) {
   const dateLabel = value => new Intl.DateTimeFormat(state.lang === 'kk' ? 'kk-KZ' : state.lang, { day: 'numeric', month: 'short' }).format(new Date(`${value}T12:00:00`));
   if (accountState.profileChart) accountState.profileChart.forEach(chart => chart.destroy());
   accountState.profileChart = [];
+  const account = data.account || accountState.user || {};
   $('profile-content').innerHTML = `
+    <article class="card practice-card" id="practice-card">
+      <span class="eyebrow">${esc(i.yourPractice)}</span>
+      <h2>${esc(i.practiceTitle)}</h2>
+      <p class="audio-explainer">${esc(i.practiceIntro)}</p>
+      <form id="practice-form">
+        <fieldset class="choice-fieldset">
+          <legend>${esc(i.whereTeach)}</legend>
+          <div class="choice-grid" role="radiogroup">
+            <button type="button" class="choice-card" data-practice="teaching_context" data-value="school"><strong>${esc(i.contextSchool)}</strong><small>${esc(i.contextSchoolHint)}</small></button>
+            <button type="button" class="choice-card" data-practice="teaching_context" data-value="university"><strong>${esc(i.contextUniversity)}</strong><small>${esc(i.contextUniversityHint)}</small></button>
+            <button type="button" class="choice-card" data-practice="teaching_context" data-value="online_courses"><strong>${esc(i.contextOnline)}</strong><small>${esc(i.contextOnlineHint)}</small></button>
+          </div>
+          <input type="hidden" id="profile-context" />
+        </fieldset>
+        <fieldset class="choice-fieldset">
+          <legend>${esc(i.experienceLabel)}</legend>
+          <div class="choice-pills" role="radiogroup">
+            <button type="button" class="choice-pill" data-practice="experience_years" data-value="&lt;1">${esc(i.expLt1)}</button>
+            <button type="button" class="choice-pill" data-practice="experience_years" data-value="1-3">${esc(i.exp13)}</button>
+            <button type="button" class="choice-pill" data-practice="experience_years" data-value="3-7">${esc(i.exp37)}</button>
+            <button type="button" class="choice-pill" data-practice="experience_years" data-value="7+">${esc(i.exp7)}</button>
+          </div>
+          <input type="hidden" id="profile-experience" />
+        </fieldset>
+        <label><span>${esc(i.primarySubject)}</span><input id="profile-subject" maxlength="200" value="${esc(account.primary_subject || "")}" /></label>
+        <fieldset class="choice-fieldset">
+          <legend>${esc(i.growthGoal)}</legend>
+          <div class="chip-row" role="radiogroup">
+            <button type="button" class="choice-chip" data-practice="growth_goal" data-value="engagement">${esc(i.goalEngagement)}</button>
+            <button type="button" class="choice-chip" data-practice="growth_goal" data-value="structure">${esc(i.goalStructure)}</button>
+            <button type="button" class="choice-chip" data-practice="growth_goal" data-value="feedback">${esc(i.goalFeedback)}</button>
+            <button type="button" class="choice-chip" data-practice="growth_goal" data-value="online_interaction">${esc(i.goalOnline)}</button>
+            <button type="button" class="choice-chip" data-practice="growth_goal" data-value="discussion_depth">${esc(i.goalDiscussion)}</button>
+            <button type="button" class="choice-chip" data-practice="growth_goal" data-value="custom">${esc(i.goalCustom)}</button>
+          </div>
+          <input type="hidden" id="profile-goal" />
+          <input id="profile-goal-custom" class="hidden" maxlength="500" placeholder="${esc(i.goalCustomPlaceholder)}" />
+        </fieldset>
+        <p id="practice-error" class="error hidden" role="alert"></p>
+        <p id="practice-saved" class="practice-saved hidden">${esc(i.practiceSaved)}</p>
+        <button class="btn primary" type="submit" id="practice-save">${esc(i.practiceSave)}</button>
+      </form>
+    </article>
     <div class="profile-overview">
       <article class="card profile-identity"><div class="profile-avatar">${esc(data.account.display_name.slice(0,1).toUpperCase())}</div><h2>${esc(data.account.display_name)}</h2><p>@${esc(data.account.username)}</p><span>${esc(data.account.email)}</span></article>
       <article class="card rank-card">
@@ -145,6 +336,35 @@ function renderAccountProfile(data) {
     <div class="profile-stats">${[[data.unique_lessons,i.experience],[data.active_days,i.activeDays],[data.streak,i.streak],[data.completed_programs,i.completed]].map(([value,label])=>`<article class="stat-card"><div><small>${esc(label)}</small><strong>${value}</strong></div></article>`).join('')}</div>
     <article class="card activity-card"><div class="section-heading"><h2>${esc(i.activity)}</h2><button class="text-button" type="button" id="profile-refresh">${esc(i.refresh)}</button></div><p class="audio-explainer">${esc(i.activityNote)}</p><div class="activity-calendar">${data.activity.map(day=>`<div tabindex="0" class="activity-day activity-${Math.min(day.count,3)}" title="${esc(dateLabel(day.date))}: ${day.count}" aria-label="${esc(dateLabel(day.date))}: ${day.count}"></div>`).join('')}</div><div class="timeline-labels"><span>${esc(dateLabel(data.activity[0].date))}</span><span>${esc(dateLabel(data.activity.at(-1).date))}</span></div><div class="activity-chart-wrap"><canvas id="activity-chart" aria-label="${esc(i.activity)}" role="img"></canvas></div></article>
     <article class="card"><h2>${esc(i.scoreChart)}</h2>${data.scores.length?`<div class="activity-chart-wrap"><canvas id="profile-scores-chart" aria-label="${esc(i.scoreChart)}" role="img"></canvas></div>`:`<p class="muted">${esc(i.noScores)}</p>`}</article>`;
+  const practiceForm = $('practice-form');
+  if (practiceForm) {
+    fillPracticeForm(account, practiceForm, "profile");
+    practiceForm.addEventListener("click", event => {
+      const btn = event.target.closest("[data-practice]");
+      if (!btn) return;
+      setPracticeValue(btn.dataset.practice, btn.dataset.value, practiceForm, "profile");
+      if (btn.dataset.practice === "growth_goal" && btn.dataset.value === "custom") $("profile-goal-custom")?.focus();
+    });
+    practiceForm.onsubmit = async event => {
+      event.preventDefault();
+      showError($("practice-error"), "");
+      $("practice-saved").classList.add("hidden");
+      $("practice-save").disabled = true;
+      try {
+        const payload = collectPractice(true, "profile");
+        const res = await fetch("/api/auth/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(ac()[body.detail] || ac().auth_profile);
+        accountState.user = body.account;
+        bindAccount();
+        $("practice-saved").classList.remove("hidden");
+      } catch (err) {
+        showError($("practice-error"), err.message || ac().auth_network);
+      } finally {
+        $("practice-save").disabled = false;
+      }
+    };
+  }
   $('profile-refresh').onclick=loadProfile;
   if ($('profile-start')) $('profile-start').onclick=()=>setView('analyze');
   if (typeof Chart!=='undefined') {

@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CoTeach</title>
   <link rel="icon" href="/brand/favicon.png" type="image/png" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261128-database1" />
-  <link rel="stylesheet" href="/static/workspace.css?v=20261128-database1" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261129-onboarding1" />
+  <link rel="stylesheet" href="/static/workspace.css?v=20261129-onboarding1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
-  <script src="/static/program.js?v=20261128-database1" defer></script>
-  <script src="/static/dashboard.js?v=20261128-database1" defer></script>
-  <script src="/static/audio.js?v=20261128-database1" defer></script>
-  <script src="/static/accounts.js?v=20261128-database1" defer></script>
-  <script src="/static/app.js?v=20261128-database1" defer></script>
+  <script src="/static/program.js?v=20261129-onboarding1" defer></script>
+  <script src="/static/dashboard.js?v=20261129-onboarding1" defer></script>
+  <script src="/static/audio.js?v=20261129-onboarding1" defer></script>
+  <script src="/static/accounts.js?v=20261129-onboarding1" defer></script>
+  <script src="/static/app.js?v=20261129-onboarding1" defer></script>
 </head>
 <body class="session-pending">
   <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
@@ -23,12 +23,54 @@
       <div class="auth-tabs"><button type="button" id="auth-login-tab" data-acopy="login" aria-pressed="true"></button><button type="button" id="auth-register-tab" data-acopy="register" aria-pressed="false"></button></div>
       <h2 id="auth-title" data-acopy="loginTitle"></h2><p class="auth-subtitle" data-acopy="loginText"></p>
       <form id="auth-form">
-        <div id="register-fields" class="hidden"><label><span data-acopy="displayName"></span><input id="auth-name" autocomplete="name" maxlength="100" /></label><label><span data-acopy="username"></span><input id="auth-username" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9_][a-zA-Z0-9_.-]{2,31}" /><small data-acopy="usernameHint"></small></label><label><span data-acopy="email"></span><input id="auth-email" type="email" autocomplete="email" maxlength="254" /></label></div>
-        <label id="login-identifier-field"><span data-acopy="identifier"></span><input id="auth-identifier" autocomplete="username" maxlength="254" required /></label>
-        <label><span data-acopy="password"></span><input id="auth-password" type="password" autocomplete="current-password" maxlength="128" required /><small id="password-hint" class="hidden" data-acopy="passwordHint"></small></label>
-        <label class="remember-label"><input type="checkbox" id="auth-remember" /><span data-acopy="remember"></span></label>
-        <p class="auth-remember-note" data-acopy="rememberNote"></p><p id="auth-error" class="error hidden" role="alert"></p>
-        <button class="btn primary" type="submit" id="auth-submit" data-acopy="login"></button><button class="text-button hidden" type="button" id="auth-cancel" data-acopy="backToAccount"></button>
+        <div id="auth-credentials">
+          <div id="register-fields" class="hidden"><label><span data-acopy="displayName"></span><input id="auth-name" autocomplete="name" maxlength="100" /></label><label><span data-acopy="username"></span><input id="auth-username" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9_][a-zA-Z0-9_.-]{2,31}" /><small data-acopy="usernameHint"></small></label><label><span data-acopy="email"></span><input id="auth-email" type="email" autocomplete="email" maxlength="254" /></label></div>
+          <label id="login-identifier-field"><span data-acopy="identifier"></span><input id="auth-identifier" autocomplete="username" maxlength="254" required /></label>
+          <label><span data-acopy="password"></span><input id="auth-password" type="password" autocomplete="current-password" maxlength="128" required /><small id="password-hint" class="hidden" data-acopy="passwordHint"></small></label>
+          <label class="remember-label"><input type="checkbox" id="auth-remember" /><span data-acopy="remember"></span></label>
+          <p class="auth-remember-note" data-acopy="rememberNote"></p>
+        </div>
+        <div id="auth-onboarding" class="hidden" hidden>
+          <p class="onboarding-intro" data-acopy="onboardingIntro"></p>
+          <fieldset class="choice-fieldset">
+            <legend data-acopy="whereTeach"></legend>
+            <div class="choice-grid" id="onboard-context-choices" role="radiogroup">
+              <button type="button" class="choice-card" data-practice="teaching_context" data-value="school"><strong data-acopy="contextSchool"></strong><small data-acopy="contextSchoolHint"></small></button>
+              <button type="button" class="choice-card" data-practice="teaching_context" data-value="university"><strong data-acopy="contextUniversity"></strong><small data-acopy="contextUniversityHint"></small></button>
+              <button type="button" class="choice-card" data-practice="teaching_context" data-value="online_courses"><strong data-acopy="contextOnline"></strong><small data-acopy="contextOnlineHint"></small></button>
+            </div>
+            <input type="hidden" id="onboard-context" />
+          </fieldset>
+          <fieldset class="choice-fieldset">
+            <legend data-acopy="experienceLabel"></legend>
+            <div class="choice-pills" id="onboard-experience-choices" role="radiogroup">
+              <button type="button" class="choice-pill" data-practice="experience_years" data-value="&lt;1" data-acopy="expLt1"></button>
+              <button type="button" class="choice-pill" data-practice="experience_years" data-value="1-3" data-acopy="exp13"></button>
+              <button type="button" class="choice-pill" data-practice="experience_years" data-value="3-7" data-acopy="exp37"></button>
+              <button type="button" class="choice-pill" data-practice="experience_years" data-value="7+" data-acopy="exp7"></button>
+            </div>
+            <input type="hidden" id="onboard-experience" />
+          </fieldset>
+          <label><span data-acopy="primarySubject"></span><input id="onboard-subject" maxlength="200" autocomplete="off" /></label>
+          <fieldset class="choice-fieldset">
+            <legend data-acopy="growthGoal"></legend>
+            <div class="chip-row" id="onboard-goal-choices" role="radiogroup">
+              <button type="button" class="choice-chip" data-practice="growth_goal" data-value="engagement" data-acopy="goalEngagement"></button>
+              <button type="button" class="choice-chip" data-practice="growth_goal" data-value="structure" data-acopy="goalStructure"></button>
+              <button type="button" class="choice-chip" data-practice="growth_goal" data-value="feedback" data-acopy="goalFeedback"></button>
+              <button type="button" class="choice-chip" data-practice="growth_goal" data-value="online_interaction" data-acopy="goalOnline"></button>
+              <button type="button" class="choice-chip" data-practice="growth_goal" data-value="discussion_depth" data-acopy="goalDiscussion"></button>
+              <button type="button" class="choice-chip" data-practice="growth_goal" data-value="custom" data-acopy="goalCustom"></button>
+            </div>
+            <input type="hidden" id="onboard-goal" />
+            <input id="onboard-goal-custom" class="hidden" maxlength="500" />
+          </fieldset>
+        </div>
+        <p id="auth-error" class="error hidden" role="alert"></p>
+        <button class="btn primary" type="submit" id="auth-submit" data-acopy="login"></button>
+        <button class="text-button hidden" type="button" id="auth-back-step" data-acopy="onboardingBack"></button>
+        <button class="text-button hidden" type="button" id="auth-skip" data-acopy="onboardingSkip"></button>
+        <button class="text-button hidden" type="button" id="auth-cancel" data-acopy="backToAccount"></button>
       </form>
     </div>
   </section>
@@ -98,6 +140,14 @@
               <input id="teacher-name" name="teacher_name" type="text" required maxlength="200" autocomplete="name" />
             </label>
             <label>
+              <span data-i18n="teachingContext"></span>
+              <select id="teaching-context" name="teaching_context">
+                <option value="school"></option>
+                <option value="university"></option>
+                <option value="online_courses"></option>
+              </select>
+            </label>
+            <label>
               <span data-i18n="subject"></span>
               <input id="subject" name="subject" type="text" required maxlength="200" />
             </label>
@@ -109,6 +159,9 @@
               <span data-i18n="materialType"></span>
               <select id="material-type" name="material_type" required>
                 <option value="lesson_plan"></option>
+                <option value="lecture"></option>
+                <option value="seminar"></option>
+                <option value="webinar"></option>
                 <option value="presentation_text"></option>
                 <option value="transcript"></option>
                 <option value="student_work"></option>
@@ -168,7 +221,15 @@
           </div>
           <form id="program-form" class="card form-card">
             <h2 class="card-heading"><i data-lucide="flag"></i> <span data-pi18n="startTitle"></span></h2>
-            <div class="grid three">
+            <div class="grid">
+              <label>
+                <span data-i18n="teachingContext"></span>
+                <select id="p-teaching-context">
+                  <option value="school"></option>
+                  <option value="university"></option>
+                  <option value="online_courses"></option>
+                </select>
+              </label>
               <label>
                 <span data-i18n="subject"></span>
                 <input id="p-subject" type="text" required maxlength="200" />

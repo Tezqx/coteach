@@ -13,6 +13,7 @@ from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
 
 from . import db
+from . import profile as teacher_profile
 
 COOKIE = "coteach_session"
 ITERATIONS = 600_000
@@ -26,6 +27,17 @@ class Register(BaseModel):
     display_name: str = Field(min_length=1, max_length=100)
     password: str = Field(min_length=8, max_length=128)
     remember: bool = False
+    teaching_context: str | None = Field(default=None, max_length=40)
+    experience_years: str | None = Field(default=None, max_length=20)
+    primary_subject: str | None = Field(default=None, max_length=200)
+    growth_goal: str | None = Field(default=None, max_length=500)
+
+
+class ProfileUpdate(BaseModel):
+    teaching_context: str | None = Field(default=None, max_length=40)
+    experience_years: str | None = Field(default=None, max_length=20)
+    primary_subject: str | None = Field(default=None, max_length=200)
+    growth_goal: str | None = Field(default=None, max_length=500)
 
 
 class Login(BaseModel):
@@ -40,7 +52,8 @@ def init_db():
         f"""CREATE TABLE IF NOT EXISTS accounts (
             id {identity}, teacher_id INTEGER NOT NULL UNIQUE REFERENCES teachers(id),
             username TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE,
-            display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL)""",
+            display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL,
+            teaching_context TEXT, experience_years TEXT, primary_subject TEXT, growth_goal TEXT)""",
         """CREATE TABLE IF NOT EXISTS account_sessions (
             token_hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id),
             expires_at BIGINT NOT NULL, created_at TEXT NOT NULL)""",
@@ -51,6 +64,7 @@ def init_db():
     with db.connect() as conn:
         for statement in statements:
             conn.execute(statement)
+        teacher_profile.ensure_account_profile_columns(conn)
         if conn.pg:
             for table in ("accounts", "account_sessions", "account_throttle"):
                 conn.execute(f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY')
@@ -77,8 +91,21 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def _row_get(row, key, default=None):
+    if isinstance(row, dict):
+        return row.get(key, default)
+    try:
+        return row[key]
+    except (KeyError, IndexError):
+        return default
+
+
 def public_account(row: dict) -> dict:
-    return {key: row[key] for key in ("id", "username", "email", "display_name", "created_at")}
+    data = {key: _row_get(row, key) for key in ("id", "username", "email", "display_name", "created_at")}
+    for key in teacher_profile.PROFILE_FIELDS:
+        data[key] = _row_get(row, key)
+    data["needs_onboarding"] = not bool(data.get("teaching_context"))
+    return data
 
 
 def resolve_session(token: str | None) -> dict | None:
@@ -140,6 +167,9 @@ def register(payload: Register, ip: str) -> dict:
         raise HTTPException(status_code=400, detail="auth_username")
     if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or not display_name:
         raise HTTPException(status_code=400, detail="auth_fields")
+    practice = teacher_profile.normalize_profile(
+        payload.teaching_context, payload.experience_years, payload.primary_subject, payload.growth_goal
+    )
     encoded = hash_password(payload.password)
     try:
         with db.connect() as conn:
@@ -147,8 +177,10 @@ def register(payload: Register, ip: str) -> dict:
                 raise HTTPException(status_code=409, detail="auth_exists")
             # Display names are not identities. Never claim legacy history by a typed name.
             teacher_id = conn.insert("INSERT INTO teachers(name,created_at) VALUES(?,?)", (f"account:{secrets.token_hex(16)}", db.utcnow()))
-            account_id = conn.insert("""INSERT INTO accounts(teacher_id,username,email,display_name,password_hash,created_at)
-                VALUES(?,?,?,?,?,?)""", (teacher_id, username, email, display_name, encoded, db.utcnow()))
+            account_id = conn.insert("""INSERT INTO accounts(teacher_id,username,email,display_name,password_hash,created_at,
+                teaching_context,experience_years,primary_subject,growth_goal)
+                VALUES(?,?,?,?,?,?,?,?,?,?)""", (teacher_id, username, email, display_name, encoded, db.utcnow(),
+                practice["teaching_context"], practice["experience_years"], practice["primary_subject"], practice["growth_goal"]))
             row = conn.execute("SELECT * FROM accounts WHERE id=?", (account_id,)).fetchone()
     except HTTPException:
         raise
@@ -194,6 +226,18 @@ def logout(token: str | None):
 
 def secure_cookie(request: Request) -> bool:
     return request.url.scheme == "https" or os.environ.get("RENDER", "").lower() == "true"
+
+
+def update_profile(account: dict, payload: ProfileUpdate) -> dict:
+    practice = teacher_profile.normalize_profile(
+        payload.teaching_context, payload.experience_years, payload.primary_subject, payload.growth_goal
+    )
+    with db.connect() as conn:
+        conn.execute("""UPDATE accounts SET teaching_context=?, experience_years=?, primary_subject=?, growth_goal=?
+            WHERE id=?""", (practice["teaching_context"], practice["experience_years"],
+            practice["primary_subject"], practice["growth_goal"], account["id"]))
+        row = conn.execute("SELECT * FROM accounts WHERE id=?", (account["id"],)).fetchone()
+    return dict(row)
 
 
 def profile(account: dict, timezone_offset: int = 0) -> dict:

@@ -13,6 +13,7 @@ from openai import OpenAI
 from pydantic import ValidationError
 
 from .schemas import CRITERION_IDS, CRITERION_LABELS, RUBRIC_CRITERIA, Feedback
+from .profile import format_coach_context
 
 T = TypeVar("T")
 
@@ -76,6 +77,10 @@ def analyze_material(
     material_type: str,
     text: str,
     history: list[dict[str, Any]],
+    teaching_context: str | None = None,
+    experience_years: str | None = None,
+    primary_subject: str | None = None,
+    growth_goal: str | None = None,
 ) -> Feedback:
     if is_demo_mode():
         return localize_labels(_mock_feedback(language, text, history), language)
@@ -88,6 +93,10 @@ def analyze_material(
         material_type=material_type,
         text=text,
         history=history,
+        teaching_context=teaching_context,
+        experience_years=experience_years,
+        primary_subject=primary_subject,
+        growth_goal=growth_goal,
     )
     feedback = complete_validated(messages, _parse_feedback, response_schema=FEEDBACK_RESPONSE_SCHEMA)
     return localize_labels(feedback, language)
@@ -609,6 +618,10 @@ def _build_messages(
     material_type: str,
     text: str,
     history: list[dict[str, Any]],
+    teaching_context: str | None = None,
+    experience_years: str | None = None,
+    primary_subject: str | None = None,
+    growth_goal: str | None = None,
 ) -> list[dict[str, str]]:
     lang_name = LANGUAGE_NAMES.get(language, "English")
     rubric_lines = [
@@ -619,14 +632,27 @@ def _build_messages(
         material = material[:MAX_MATERIAL_CHARS] + "\n[...truncated...]"
 
     system = (
-        "You are an experienced, supportive instructional coach for school teachers "
-        "in Kazakhstan. You give structured, evidence-based feedback aligned loosely "
-        "with the updated curriculum content (жаңартылған білім мазмұны) and "
-        "criteria-based assessment (критериалды бағалау / критериальное оценивание). "
+        "You are an experienced, supportive instructional coach for teachers in "
+        "schools, universities, and online courses in Kazakhstan and beyond. "
+        "You give structured, evidence-based feedback. When the teacher works in a "
+        "school, align loosely with the updated curriculum content "
+        "(жаңартылған білім мазмұны) and criteria-based assessment "
+        "(критериалды бағалау / критериальное оценивание). "
+        "For university instructors, emphasise academic depth, discussion and the "
+        "link between theory and practice. For online-course teachers, emphasise "
+        "screen attention, interaction and pacing for remote learners. "
         "Be specific, kind, and practical. Do not invent evidence — quote or closely "
         "paraphrase the submitted material. "
         f"Write EVERY text field in {lang_name} ({language}) only. "
         "Return ONLY a single JSON object. No markdown fences, no preamble."
+    )
+    practice = format_coach_context(
+        teaching_context=teaching_context,
+        experience_years=experience_years,
+        primary_subject=primary_subject,
+        growth_goal=growth_goal,
+        grade=grade,
+        material_type=material_type,
     )
     schema = """
 {
@@ -653,9 +679,10 @@ def _build_messages(
     user = (
         f"Teacher name: {teacher_name}\n"
         f"Subject: {subject}\n"
-        f"Grade: {grade}\n"
+        f"Audience / grade field: {grade}\n"
         f"Material type: {material_type}\n"
         f"Interface / response language: {lang_name} ({language})\n\n"
+        f"{practice}\n\n"
         f"Rubric criteria (score each 1-4, include evidence):\n"
         + "\n".join(rubric_lines)
         + "\n\nScore meaning: 1 = not visible / weak, 2 = emerging, "

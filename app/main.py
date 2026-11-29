@@ -19,6 +19,7 @@ load_dotenv(ROOT / ".env")
 from . import coach, db, program as growth
 from . import audio
 from . import accounts, account_routes
+from . import profile as teacher_profile
 from .extract import ExtractionError, extract_text
 from .schemas import RUBRIC_CRITERIA, AnalyzeRequest, ProgramStartRequest
 
@@ -29,10 +30,15 @@ db.init_db()
 
 app = FastAPI(
     title="CoTeach",
-    description="AI professional growth coach for teachers in Kazakhstan",
+    description="AI professional growth coach for teachers in schools, universities, and online courses",
     version="0.1.0",
 )
 account_routes.install(app)
+
+
+
+def _coach_profile(request: Request, override_context: str | None = None) -> dict:
+    return teacher_profile.from_account(accounts.current(request), override_context)
 
 
 def resolve_logo() -> Path | None:
@@ -108,6 +114,7 @@ async def analyze(request: Request):
             material_type=payload.material_type,
             text=text,
             history=history,
+            **_coach_profile(request, payload.teaching_context),
         )
     except Exception as exc:
         raise _llm_error(exc, payload.language) from exc
@@ -155,7 +162,7 @@ def progress(request: Request, teacher_name: str = "") -> dict:
 
 @app.post("/api/analyze-audio")
 async def analyze_audio(request: Request):
-    async with request.form(max_files=1, max_fields=8) as form:
+    async with request.form(max_files=1, max_fields=12) as form:
         try:
             payload = AnalyzeRequest.model_validate({
                 "teacher_name": str(form.get("teacher_name", "")).strip(),
@@ -163,6 +170,7 @@ async def analyze_audio(request: Request):
                 "grade": str(form.get("grade", "")),
                 "language": str(form.get("language", "ru")),
                 "material_type": "transcript",
+                "teaching_context": str(form.get("teaching_context") or "").strip() or None,
             })
         except ValidationError as exc:
             raise HTTPException(status_code=422, detail="audio_fields") from exc
@@ -190,6 +198,7 @@ async def analyze_audio(request: Request):
             coach.analyze_material, teacher_name=teacher["name"], language=payload.language,
             subject=payload.subject, grade=payload.grade, material_type="transcript", text=text,
             history=db.get_recent_analyses(teacher["id"], limit=3),
+            **_coach_profile(request, payload.teaching_context),
         )
     except HTTPException:
         raise
@@ -294,6 +303,7 @@ async def start_program(request: Request):
             focus_criteria=focus,
             goal=payload.goal.strip(),
             latest_analysis=latest,
+            **_coach_profile(request),
         )
     except Exception as exc:
         raise _llm_error(exc, payload.language) from exc
@@ -476,6 +486,7 @@ async def _parse_analyze_request(request: Request) -> tuple[AnalyzeRequest, str 
             grade=str(form.get("grade") or ""),
             material_type=str(form.get("material_type") or "lesson_plan"),
             text=text,
+            teaching_context=str(form.get("teaching_context") or "").strip() or None,
         )
         return payload, filename
 

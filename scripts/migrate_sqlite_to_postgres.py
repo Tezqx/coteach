@@ -57,7 +57,8 @@ def migrate(source: Path, destination: str) -> dict[str, int]:
         connection.execute("""CREATE TABLE IF NOT EXISTS accounts (
             id SERIAL PRIMARY KEY, teacher_id INTEGER NOT NULL UNIQUE REFERENCES teachers(id),
             username TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE,
-            display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL)""")
+            display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL,
+            teaching_context TEXT, experience_years TEXT, primary_subject TEXT, growth_goal TEXT)""")
         connection.execute("""CREATE TABLE IF NOT EXISTS account_sessions (
             token_hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id),
             expires_at BIGINT NOT NULL, created_at TEXT NOT NULL)""")

@@ -10,6 +10,7 @@ import json
 from typing import Any
 
 from . import coach
+from .profile import format_coach_context
 from .schemas import (
     CRITERION_IDS,
     CRITERION_LABELS,
@@ -25,9 +26,12 @@ MAX_WEEK_MATERIAL_CHARS = 20000
 
 SYSTEM_BASE = (
     "You are CoTeach, an experienced, supportive instructional coach running a "
-    "multi-week professional growth program for a school teacher in Kazakhstan. "
-    "You align loosely with the updated curriculum content (жаңартылған білім мазмұны) "
-    "and criteria-based assessment (критериалды бағалау / критериальное оценивание). "
+    "multi-week professional growth program for a teacher in a school, university, "
+    "or online course in Kazakhstan and beyond. "
+    "When the teacher works in a school, align loosely with the updated curriculum "
+    "content (жаңартылған білім мазмұны) and criteria-based assessment "
+    "(критериалды бағалау / критериальное оценивание). "
+    "Adapt tasks to university seminars/lectures or online sessions when that is the setting. "
     "Be specific, kind, practical, and realistic for a busy teacher: one focused task per week. "
     "Do not invent evidence; quote or closely paraphrase what the teacher submitted. "
 )
@@ -80,6 +84,10 @@ def generate_plan(
     focus_criteria: list[str],
     goal: str,
     latest_analysis: dict[str, Any] | None,
+    teaching_context: str | None = None,
+    experience_years: str | None = None,
+    primary_subject: str | None = None,
+    growth_goal: str | None = None,
 ) -> ProgramPlan:
     if coach.is_demo_mode():
         focus = focus_criteria or suggest_focus((latest_analysis or {}).get("scores")) or [
@@ -120,9 +128,10 @@ def generate_plan(
         "}"
     )
     user = (
-        f"Teacher: {teacher_name}\nSubject: {subject}\nGrade: {grade}\n"
+        f"Teacher: {teacher_name}\nSubject: {subject}\nAudience / grade field: {grade}\n"
         f"Program length: {weeks} weeks\n"
         f"Personal goal (may be empty): {goal or '-'}\n\n"
+        f"{format_coach_context(teaching_context=teaching_context, experience_years=experience_years, primary_subject=primary_subject, growth_goal=growth_goal, grade=grade)}\n\n"
         f"Rubric criteria ids:\n{_rubric_lines()}\n\n"
         f"{focus_instruction}\n\n{latest}\n\n"
         "Design a progressive plan: week 1 builds a baseline and a first small habit, the "

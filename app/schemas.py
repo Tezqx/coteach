@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
-MaterialType = Literal["lesson_plan", "presentation_text", "transcript", "student_work"]
+MaterialType = Literal["lesson_plan", "presentation_text", "transcript", "student_work", "lecture", "seminar", "webinar"]
 LanguageCode = Literal["kk", "ru", "en"]
 Priority = Literal["high", "medium", "low"]
 
@@ -149,6 +149,7 @@ class AnalyzeRequest(BaseModel):
     grade: str = Field(min_length=1, max_length=40)
     material_type: MaterialType
     text: str = ""
+    teaching_context: str | None = Field(default=None, max_length=40)
 
 
 # ---------------------------------------------------------------------------

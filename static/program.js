@@ -699,12 +699,15 @@ function printReport() {
 }
 
 function initProgram() {
-  const grade = $("p-grade");
-  for (let n = 1; n <= 11; n += 1) {
-    const opt = document.createElement("option");
-    opt.value = String(n);
-    opt.textContent = String(n);
-    grade.appendChild(opt);
+  if (typeof fillAudienceSelects === "function") fillAudienceSelects();
+  else {
+    const grade = $("p-grade");
+    for (let n = 1; n <= 11; n += 1) {
+      const opt = document.createElement("option");
+      opt.value = String(n);
+      opt.textContent = String(n);
+      grade.appendChild(opt);
+    }
   }
   const weeks = $("p-weeks");
   for (let n = 2; n <= 8; n += 1) {
