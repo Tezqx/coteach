@@ -316,114 +316,76 @@
     });
   }, { threshold: 0.18, rootMargin: "0px 0px -8% 0px" });
 
-  // Start chart animations only once the bento cards are clearly in view,
-  // so the fill is visible as the user scrolls to them — not already done
-  // while they are still reading the hero. A first-fold peek is not enough.
-  function cardsReadyToAnimate(card) {
-    const r = card.getBoundingClientRect();
-    const vh = window.innerHeight || 1;
-    const visible = Math.min(r.bottom, vh) - Math.max(r.top, 0);
-    const ratio = visible / Math.max(r.height, 1);
-    const inFocusBand = r.top < vh * 0.7;
-    const scrolled = window.scrollY > 56;
-    return ratio >= 0.35 && inFocusBand && (scrolled || r.top < vh * 0.55);
-  }
-
-  function startCard(card) {
-    if (card.classList.contains("is-in")) return;
-    card.classList.add("is-in", "is-visible");
-    animateCard(card, false);
-    cardIO.unobserve(card);
-  }
-
-  const cardIO = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      if (cardsReadyToAnimate(entry.target)) startCard(entry.target);
-    });
-  }, { threshold: [0.2, 0.35, 0.5, 0.75], rootMargin: "0px 0px -12% 0px" });
-
-  document.addEventListener("scroll", () => {
-    document.querySelectorAll("[data-animate]:not(.is-in)").forEach((card) => {
-      if (cardsReadyToAnimate(card)) startCard(card);
-    });
-  }, { passive: true });
-
   document.querySelectorAll(".reveal").forEach((el) => {
     if (reduce) el.classList.add("is-visible");
     else revealIO.observe(el);
   });
 
-  document.querySelectorAll("[data-animate]").forEach((el) => {
-    if (reduce) {
-      el.classList.add("is-visible", "is-in");
-      animateCard(el, true);
-    } else {
-      cardIO.observe(el);
-    }
-  });
+  const previews = document.querySelector(".previews");
+  const ringCard = document.querySelector('[data-animate="ring"]');
+  const barsCard = document.querySelector('[data-animate="bars"]');
+  const stepsCard = document.querySelector('[data-animate="steps"]');
+  const ringCircle = ringCard && ringCard.querySelector(".score-ring .value");
+  const ringLabel = ringCard && ringCard.querySelector("[data-count]");
+  const barRows = [...(barsCard ? barsCard.querySelectorAll(".bar-row") : [])].map((row) => ({
+    fill: row.querySelector(".bar-fill"),
+    label: row.querySelector("[data-count]"),
+    target: Number((row.querySelector("[data-count]") || {}).getAttribute?.("data-count") || 0),
+  }));
+  const stepItems = [...(stepsCard ? stepsCard.querySelectorAll(".milestones li") : [])];
+  const stepLine = stepsCard && stepsCard.querySelector(".milestone-line-fill");
+  const stepThresholds = [0.20, 0.55, 0.85];
+  const barSpans = [[0.05, 0.85], [0.15, 0.92], [0.25, 1]];
 
-  function animateCard(card, instant) {
-    const kind = card.getAttribute("data-animate");
-    const duration = instant ? 0 : 1600;
-    if (kind === "ring") {
-      const circle = card.querySelector(".score-ring .value");
-      const el = card.querySelector("[data-count]");
-      if (circle) {
-        // pathLength=100; 4.6/5 = 92. Drive offset in JS as well as CSS
-        // so a cached stylesheet cannot leave the arc at 0.
-        circle.style.strokeDasharray = "92 100";
-        circle.style.strokeDashoffset = instant ? "0" : "92";
-        if (!instant) {
-          circle.getBoundingClientRect();
-          requestAnimationFrame(() => { circle.style.strokeDashoffset = "0"; });
-        }
-      }
-      countTo(el, 4.6, 1, duration, "");
-    }
-    if (kind === "bars") {
-      card.querySelectorAll(".bar-row").forEach((row, i) => {
-        const fill = row.querySelector(".bar-fill");
-        const label = row.querySelector("[data-count]");
-        const width = fill?.getAttribute("data-width") || "0%";
-        const target = Number(label?.getAttribute("data-count") || 0);
-        const start = () => {
-          if (fill) fill.style.width = width;
-          countTo(label, target, 0, duration, "%");
-        };
-        if (instant) start();
-        else setTimeout(start, i * 160);
-      });
-    }
-    if (kind === "steps") {
-      const items = [...card.querySelectorAll(".milestones li")];
-      const fill = card.querySelector(".milestone-line-fill");
-      if (instant) {
-        if (fill) fill.style.height = "100%";
-        items.forEach((item) => item.classList.add("is-done"));
-        return;
-      }
-      items.forEach((item, i) => {
-        setTimeout(() => item.classList.add("is-done"), 280 + i * 520);
-      });
-    }
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+  function span(p, a, b) {
+    return clamp((p - a) / (b - a), 0, 1);
   }
 
-  function countTo(el, target, decimals, duration, suffix) {
-    if (!el) return;
-    const ending = suffix ?? "";
-    const format = (value) =>
-      (decimals > 0 ? value.toFixed(decimals) : String(Math.round(value))) + ending;
-    if (!duration) {
-      el.textContent = format(target);
-      return;
+  function computeProgress() {
+    if (!previews) return 0;
+    // At the very top of the page the metrics stay clearly empty.
+    if (window.scrollY <= 0) return 0;
+    const rect = previews.getBoundingClientRect();
+    const vh = window.innerHeight || 1;
+    const start = vh * 0.92;
+    const end = vh * 0.18;
+    const positional = clamp((start - rect.top) / Math.max(start - end, 1), 0, 1);
+    // Softly introduce progress over the first 80px so there is no jump at 1px.
+    const gate = clamp(window.scrollY / 80, 0, 1);
+    return positional * gate;
+  }
+
+  function applyProgress(p) {
+    if (previews) previews.dataset.scrub = p.toFixed(3);
+    if (ringCircle) {
+      ringCircle.style.strokeDasharray = "92 100";
+      ringCircle.style.strokeDashoffset = (92 * (1 - p)).toFixed(3);
     }
-    const start = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      el.textContent = format(target * eased);
-      if (t < 1) requestAnimationFrame(tick);
+    if (ringLabel) ringLabel.textContent = (4.6 * p).toFixed(1);
+    barRows.forEach((row, i) => {
+      const t = span(p, barSpans[i][0], barSpans[i][1]);
+      const value = row.target * t;
+      if (row.fill) row.fill.style.width = `${value}%`;
+      if (row.label) row.label.textContent = `${Math.round(value)}%`;
+    });
+    if (stepLine) stepLine.style.height = `${(span(p, 0.05, 0.95) * 100).toFixed(2)}%`;
+    stepItems.forEach((item, i) => item.classList.toggle("is-done", p >= stepThresholds[i]));
+  }
+
+  if (reduce) {
+    applyProgress(1);
+  } else {
+    let current = 0;
+    applyProgress(0);
+    const tick = () => {
+      const target = computeProgress();
+      current += (target - current) * 0.18;
+      if (Math.abs(target - current) < 0.002 || (target === 0 && current < 0.02)) current = target;
+      applyProgress(current);
+      requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }

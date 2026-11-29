@@ -381,12 +381,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .score-ring .value {
   stroke: var(--emerald);
   /* pathLength=100: hide the 92-unit arc just before the start so a
-     round cap cannot show as a lone dot at 0%. */
+     round cap cannot show as a lone dot at 0%. Driven by scroll scrub, no CSS transition. */
   stroke-dasharray: 92 100;
   stroke-dashoffset: 92;
-  transition: stroke-dashoffset 1.6s var(--ease);
 }
-.preview-card.is-in .score-ring .value { stroke-dashoffset: 0; }
 .score-label {
   position: absolute;
   inset: 0;
@@ -448,7 +446,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
   height: 100%;
   width: 0;
   border-radius: inherit;
-  transition: width 1.5s var(--ease);
 }
 .bar-fill.teacher { background: var(--emerald-deep); }
 .bar-fill.students { background: #2A9D8F; }
@@ -476,9 +473,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   height: 0%;
   background: var(--emerald);
   border-radius: inherit;
-  transition: height 1.65s var(--ease);
 }
-.preview-card.is-in .milestone-line-fill { height: 100%; }
 .milestones {
   list-style: none;
   margin: 0;
@@ -496,7 +491,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   padding: 0 0 18px 0;
   opacity: 0.4;
   transform: translateY(6px);
-  transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+  transition: opacity 0.16s var(--ease), transform 0.16s var(--ease);
 }
 .milestones li:last-child { padding-bottom: 0; }
 .step-dot {
@@ -509,14 +504,14 @@ button, a { -webkit-tap-highlight-color: transparent; }
   display: grid;
   place-items: center;
   color: #fff;
-  transition: background 0.35s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
+  transition: background 0.16s var(--ease), border-color 0.16s var(--ease), box-shadow 0.16s var(--ease);
 }
 .step-dot svg {
   width: 10px;
   height: 10px;
   opacity: 0;
   transform: scale(0.4);
-  transition: opacity 0.3s var(--ease), transform 0.35s var(--ease);
+  transition: opacity 0.16s var(--ease), transform 0.16s var(--ease);
 }
 .milestones .is-done,
 .milestones .is-current { opacity: 1; transform: none; }
@@ -776,6 +771,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
     transition: none !important;
   }
   .reveal { opacity: 1; transform: none; }
-  .preview-card.is-in .score-ring .value { stroke-dashoffset: 0; }
-  .preview-card.is-in .milestone-line-fill { height: 100%; }
+  .score-ring .value { stroke-dashoffset: 0; }
+  .milestone-line-fill { height: 100%; }
 }
