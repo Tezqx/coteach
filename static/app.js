@@ -370,12 +370,19 @@ function applyLanguage() {
   applyDashboardLanguage();
   applyAudioLanguage();
   applyAccountLanguage();
+  if (typeof applyLeaderboardCopy === "function") {
+    applyLeaderboardCopy();
+    if (typeof leaderboardState !== "undefined" && (leaderboardState.board || leaderboardState.ranks)) {
+      renderAppRanks();
+      renderAppLeaderboard();
+    }
+  }
   refreshIcons();
 }
 
 function setView(name) {
-  if (!["home", "analyze", "progress", "program", "profile"].includes(name)) name = "home";
-  ["home", "analyze", "progress", "program", "profile"].forEach((view) => {
+  if (!["home", "analyze", "progress", "program", "profile", "leaderboard"].includes(name)) name = "home";
+  ["home", "analyze", "progress", "program", "profile", "leaderboard"].forEach((view) => {
     $(`view-${view}`).classList.toggle("hidden", name !== view);
     $(`tab-${view}`).classList.toggle("is-active", name === view);
     if (name === view) $(`tab-${view}`).setAttribute("aria-current", "page");
@@ -691,6 +698,10 @@ function init() {
     setView("program");
     enterProgramView();
   });
+  $("tab-leaderboard").addEventListener("click", () => {
+    setView("leaderboard");
+    initLeaderboard();
+  });
   $("analyze-form").addEventListener("submit", analyze);
   $("progress-form").addEventListener("submit", loadProgress);
   initDashboard();
@@ -699,6 +710,7 @@ function init() {
   setView(initialView);
   if (initialView === "program") enterProgramView();
   if (initialView === "progress" && savedName) loadProgress();
+  if (initialView === "leaderboard") initLeaderboard();
   bindAccount();
 }
 

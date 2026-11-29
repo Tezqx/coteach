@@ -27,7 +27,7 @@ def install(app):
             if not same_host or request.headers.get("x-coteach-request") != "1":
                 return JSONResponse(status_code=403, content={"detail": "auth_origin"})
         request.state.account = await run_in_threadpool(accounts.resolve_session, request.cookies.get(accounts.COOKIE))
-        public = {"/api/config", "/api/health", "/api/rubric", "/api/auth/login", "/api/auth/register", "/api/auth/me"}
+        public = {"/api/config", "/api/health", "/api/rubric", "/api/auth/login", "/api/auth/register", "/api/auth/me", "/api/ranks", "/api/leaderboard"}
         if path not in public and request.state.account is None:
             return JSONResponse(status_code=401, content={"detail": "auth_required"}, headers={"Cache-Control": "no-store"})
         response = await call_next(request)
@@ -76,3 +76,12 @@ def install(app):
     @app.get("/api/profile")
     def profile(request: Request, timezone_offset: int = 0):
         return accounts.profile(accounts.current(request), timezone_offset)
+
+    @app.get("/api/ranks")
+    def ranks():
+        return accounts.ranks_catalog()
+
+    @app.get("/api/leaderboard")
+    def leaderboard(request: Request, context: str = "all", limit: int = 20, language: str = "ru"):
+        account = getattr(request.state, "account", None)
+        return accounts.leaderboard(context=context, limit=limit, current_account=account, language=language)

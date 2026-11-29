@@ -38,6 +38,7 @@ class ProfileUpdate(BaseModel):
     experience_years: str | None = Field(default=None, max_length=20)
     primary_subject: str | None = Field(default=None, max_length=200)
     growth_goal: str | None = Field(default=None, max_length=500)
+    show_in_leaderboard: bool | None = None
 
 
 class Login(BaseModel):
@@ -53,7 +54,8 @@ def init_db():
             id {identity}, teacher_id INTEGER NOT NULL UNIQUE REFERENCES teachers(id),
             username TEXT NOT NULL UNIQUE, email TEXT NOT NULL UNIQUE,
             display_name TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL,
-            teaching_context TEXT, experience_years TEXT, primary_subject TEXT, growth_goal TEXT)""",
+            teaching_context TEXT, experience_years TEXT, primary_subject TEXT, growth_goal TEXT,
+            show_in_leaderboard INTEGER NOT NULL DEFAULT 1)""",
         """CREATE TABLE IF NOT EXISTS account_sessions (
             token_hash TEXT PRIMARY KEY, account_id INTEGER NOT NULL REFERENCES accounts(id),
             expires_at BIGINT NOT NULL, created_at TEXT NOT NULL)""",
@@ -104,6 +106,11 @@ def public_account(row: dict) -> dict:
     data = {key: _row_get(row, key) for key in ("id", "username", "email", "display_name", "created_at")}
     for key in teacher_profile.PROFILE_FIELDS:
         data[key] = _row_get(row, key)
+    flag = _row_get(row, "show_in_leaderboard", 1)
+    try:
+        data["show_in_leaderboard"] = bool(int(flag)) if flag is not None else True
+    except (TypeError, ValueError):
+        data["show_in_leaderboard"] = bool(flag)
     data["needs_onboarding"] = not bool(data.get("teaching_context"))
     return data
 
@@ -232,10 +239,24 @@ def update_profile(account: dict, payload: ProfileUpdate) -> dict:
     practice = teacher_profile.normalize_profile(
         payload.teaching_context, payload.experience_years, payload.primary_subject, payload.growth_goal
     )
+    assignments = [
+        "teaching_context=?",
+        "experience_years=?",
+        "primary_subject=?",
+        "growth_goal=?",
+    ]
+    values: list = [
+        practice["teaching_context"],
+        practice["experience_years"],
+        practice["primary_subject"],
+        practice["growth_goal"],
+    ]
+    if payload.show_in_leaderboard is not None:
+        assignments.append("show_in_leaderboard=?")
+        values.append(1 if payload.show_in_leaderboard else 0)
+    values.append(account["id"])
     with db.connect() as conn:
-        conn.execute("""UPDATE accounts SET teaching_context=?, experience_years=?, primary_subject=?, growth_goal=?
-            WHERE id=?""", (practice["teaching_context"], practice["experience_years"],
-            practice["primary_subject"], practice["growth_goal"], account["id"]))
+        conn.execute(f"UPDATE accounts SET {', '.join(assignments)} WHERE id=?", tuple(values))
         row = conn.execute("SELECT * FROM accounts WHERE id=?", (account["id"],)).fetchone()
     return dict(row)
 
@@ -265,19 +286,212 @@ def profile(account: dict, timezone_offset: int = 0) -> dict:
         "scores": [{"created_at": row["created_at"], "average_score": row["average_score"]} for row in lessons], **progression}
 
 
+
+# Calibrated gamification ranks. rating = 25 × average_on_4 × experience coefficient.
+# Keep this table and rank_for_score() in lockstep — landing, leaderboard and profiles all use them.
+STORED_SCORE_MAX = 4.0
+DISPLAY_SCORE_MAX = 5.0
+RATING_PER_POINT = 25
+EXPERIENCE_CAP = 20
+CALIBRATION_LESSONS = 5
+RANK_MAX_RATING = 100
+RANK_THRESHOLDS = (0, 25, 40, 50, 65, 80, 95)
+RANK_IDS = ("beginner", "practitioner", "docent", "teacher", "professor", "academic", "legend")
+RANK_ICONS = ("sprout", "notebook-pen", "book-open", "sun", "graduation-cap", "flame", "star")
+RANK_COLORS = ("#648149", "#A47C49", "#5B7C4A", "#0F625B", "#0B6E4F", "#0A4F48", "#C9A227")
+RANK_TITLES = {
+    "ru": ["Начинающий", "Практикант", "Доцент", "Учитель", "Профессор", "Академик", "Легенда CoTeach"],
+    "kk": ["Бастаушы", "Практикант", "Доцент", "Мұғалім", "Профессор", "Академик", "CoTeach аңызы"],
+    "en": ["Beginner", "Trainee", "Docent", "Teacher", "Professor", "Academician", "CoTeach Legend"],
+}
+RANK_DESCRIPTIONS = {
+    "ru": [
+        "Старт пути: вы уже в игре, как только выходите из калибровки.",
+        "Первые устойчивые привычки и заметный рост в практике.",
+        "Уверенный преподаватель, который держит структуру занятия.",
+        "Сильная, стабильная практика и ясная обратная связь ученикам.",
+        "Мастерство: глубокая вовлечённость и продуманный темп.",
+        "Ориентир для коллег — почти эталонный разбор урока.",
+        "Вершина рейтинга CoTeach: стабильно выдающиеся уроки.",
+    ],
+    "kk": [
+        "Жолдың басы: калибрлеуден шыққаннан сіз ойынды бастайсыз.",
+        "Алғашқы тұрақты әдеттер және тәжірибедегі айқын өсу.",
+        "Сабақ құрылымын ұстайтын сенімді оқытушы.",
+        "Мықты, тұрақты тәжірибе және айқын кері байланыс.",
+        "Шеберлік: терең тартқыштық және ойластырылған қарқын.",
+        "Әріптестерге бағдар — сабақ талдауының үлгісі.",
+        "CoTeach рейтингінің шыңы: тұрақты үздік сабақтар.",
+    ],
+    "en": [
+        "The starting rank, unlocked once calibration is complete.",
+        "Early, steady habits and visible growth in your practice.",
+        "A confident teacher who holds the structure of a session.",
+        "Strong, consistent practice and clear feedback to learners.",
+        "Mastery: deep engagement and carefully judged pacing.",
+        "A reference for colleagues — nearly exemplary reviews.",
+        "The top of the CoTeach rating: consistently outstanding lessons.",
+    ],
+}
+RANK_CRITERIA = {
+    "ru": ["Рейтинг 0–25", "Рейтинг выше 25 и ниже 40", "Рейтинг 40–49", "Рейтинг 50–64", "Рейтинг 65–79", "Рейтинг 80–94", "Рейтинг 95–100"],
+    "kk": ["Рейтинг 0–25", "Рейтинг 25-тен жоғары және 40-тан төмен", "Рейтинг 40–49", "Рейтинг 50–64", "Рейтинг 65–79", "Рейтинг 80–94", "Рейтинг 95–100"],
+    "en": ["Rating 0–25", "Rating above 25 and below 40", "Rating 40–49", "Rating 50–64", "Rating 65–79", "Rating 80–94", "Rating 95–100"],
+}
+RANK_FORMULA = {
+    "ru": "Рейтинг = 25 × средний балл (из 4) × (0,6 + 0,4 × min(число уникальных уроков / 20; 1)). Первые 5 уникальных уроков — калибровка: звание ещё не присваивается. Повторный разбор того же материала обновляет оценку, но не добавляет опыт. В таблице лидеров средний балл показывается по шкале 5 (4,0 из 4 = 5,0 из 5).",
+    "kk": "Рейтинг = 25 × орташа ұпай (4-тен) × (0,6 + 0,4 × min(бірегей сабақ саны / 20; 1)). Алғашқы 5 бірегей сабақ — калибрлеу: атақ әлі берілмейді. Бір материалды қайта талдау ұпайды жаңартады, тәжірибені арттырмайды. Көшбасшылар кестесінде орташа ұпай 5 балдық шкаламен көрсетіледі (4,0 / 4 = 5,0 / 5).",
+    "en": "Rating = 25 × average score (out of 4) × (0.6 + 0.4 × min(unique lessons / 20; 1)). The first 5 unique lessons are calibration: a rank is not assigned yet. Re-reviewing the same material updates its score without adding experience. The leaderboard shows averages on a 5-point scale (4.0 / 4 = 5.0 / 5).",
+}
+
+
+def display_score(average: float | None) -> float | None:
+    """Convert a stored rubric average (max 4) to the public 5-point scale."""
+    if average is None:
+        return None
+    return round(float(average) * DISPLAY_SCORE_MAX / STORED_SCORE_MAX, 2)
+
+
+def rank_public(rank: dict, language: str = "ru") -> dict:
+    lang = language if language in RANK_TITLES else "ru"
+    level = rank.get("level")
+    payload = {
+        **rank,
+        "id": RANK_IDS[level] if isinstance(level, int) and 0 <= level < len(RANK_IDS) else None,
+        "title": RANK_TITLES[lang][level] if isinstance(level, int) and 0 <= level < len(RANK_TITLES[lang]) else None,
+        "titles": {code: titles[level] for code, titles in RANK_TITLES.items()} if isinstance(level, int) and 0 <= level < 7 else None,
+        "icon": RANK_ICONS[level] if isinstance(level, int) and 0 <= level < len(RANK_ICONS) else "hourglass",
+        "color": RANK_COLORS[level] if isinstance(level, int) and 0 <= level < len(RANK_COLORS) else "#94A3B8",
+    }
+    return payload
+
+
+def ranks_catalog() -> dict:
+    """Full progression table used by the landing page, /app, and profiles."""
+    levels = []
+    thresholds = list(RANK_THRESHOLDS) + [RANK_MAX_RATING]
+    for level, rank_id in enumerate(RANK_IDS):
+        levels.append({
+            "level": level,
+            "id": rank_id,
+            "icon": RANK_ICONS[level],
+            "color": RANK_COLORS[level],
+            "min_rating": thresholds[level] if level != 1 else thresholds[level],  # documented in criteria
+            "threshold": thresholds[level],
+            "next_threshold": thresholds[level + 1] if level < 6 else None,
+            "title": {code: titles[level] for code, titles in RANK_TITLES.items()},
+            "description": {code: texts[level] for code, texts in RANK_DESCRIPTIONS.items()},
+            "criteria": {code: texts[level] for code, texts in RANK_CRITERIA.items()},
+        })
+    return {
+        "calibration_lessons": CALIBRATION_LESSONS,
+        "stored_score_max": STORED_SCORE_MAX,
+        "display_score_max": DISPLAY_SCORE_MAX,
+        "rating_max": RANK_MAX_RATING,
+        "experience_cap": EXPERIENCE_CAP,
+        "formula": dict(RANK_FORMULA),
+        "levels": levels,
+    }
+
+
+def _events_by_teacher() -> tuple[list[dict], dict[int, list[dict]]]:
+    with db.connect() as conn:
+        teachers = [dict(r) for r in conn.execute(
+            """SELECT id, teacher_id, display_name, teaching_context, experience_years, primary_subject,
+                      COALESCE(show_in_leaderboard, 1) AS show_in_leaderboard
+               FROM accounts"""
+        ).fetchall()]
+        lessons = [dict(r) for r in conn.execute(
+            """SELECT a.teacher_id, a.id, a.created_at, a.average_score, m.text, m.subject, m.grade
+               FROM analyses a JOIN materials m ON m.id = a.material_id
+               ORDER BY a.created_at, a.id"""
+        ).fetchall()]
+        weeks = [dict(r) for r in conn.execute(
+            """SELECT p.teacher_id, w.id, w.created_at, w.average_score, w.material_text AS text, p.subject, p.grade
+               FROM program_weeks w JOIN programs p ON p.id = w.program_id
+               ORDER BY w.created_at, w.id"""
+        ).fetchall()]
+    grouped: dict[int, list[dict]] = {}
+    for row in lessons + weeks:
+        grouped.setdefault(row["teacher_id"], []).append(row)
+    return teachers, grouped
+
+
+def leaderboard(context: str | None = None, limit: int = 20, current_account: dict | None = None, language: str = "ru") -> dict:
+    if context in (None, "", "all"):
+        context = None
+    elif context not in teacher_profile.TEACHING_CONTEXTS:
+        raise HTTPException(status_code=400, detail="leaderboard_context")
+    limit = max(1, min(100, int(limit or 20)))
+    teachers, grouped = _events_by_teacher()
+    scored = []
+    for account in teachers:
+        events = grouped.get(account["teacher_id"], [])
+        if not events:
+            continue
+        progression = derive_progression(events)
+        if not progression["unique_lessons"]:
+            continue
+        visible = bool(int(account.get("show_in_leaderboard") or 0))
+        scored.append({
+            "account_id": account["id"],
+            "teacher_id": account["teacher_id"],
+            "display_name": account["display_name"],
+            "teaching_context": account.get("teaching_context"),
+            "experience_years": account.get("experience_years"),
+            "primary_subject": account.get("primary_subject"),
+            "avg_score": display_score(progression["average_score"]),
+            "avg_score_raw": progression["average_score"],
+            "lessons_count": progression["unique_lessons"],
+            "rank": rank_public(progression["rank"], language),
+            "visible": visible,
+        })
+    scored.sort(key=lambda row: (-(row["avg_score"] or 0), -row["lessons_count"], row["display_name"].casefold(), row["account_id"]))
+    if context:
+        filtered = [row for row in scored if row["teaching_context"] == context]
+    else:
+        filtered = scored
+    visible_rows = [row for row in filtered if row["visible"]]
+    position = None
+    if current_account:
+        current_id = current_account["id"]
+        for index, row in enumerate(visible_rows, start=1):
+            if row["account_id"] == current_id:
+                position = index
+                break
+    entries = []
+    for index, row in enumerate(visible_rows[:limit], start=1):
+        entry = {key: row[key] for key in (
+            "display_name", "teaching_context", "experience_years", "primary_subject",
+            "avg_score", "lessons_count", "rank",
+        )}
+        entry["position"] = index
+        entry["is_current"] = bool(current_account and row["account_id"] == current_account["id"])
+        entries.append(entry)
+    return {
+        "entries": entries,
+        "total": len(visible_rows),
+        "context": context or "all",
+        "limit": limit,
+        "scale": DISPLAY_SCORE_MAX,
+        "current_user_position": position,
+        "live": True,
+    }
+
+
 def rank_for_score(average: float | None, count: int) -> dict:
-    coefficient = 0.6 + 0.4 * min(count / 20, 1)
-    rating = round(25 * (average or 0) * coefficient, 8)
-    calibration = max(0, 5 - count)
+    coefficient = 0.6 + 0.4 * min(count / EXPERIENCE_CAP, 1)
+    rating = round(RATING_PER_POINT * (average or 0) * coefficient, 8)
+    calibration = max(0, CALIBRATION_LESSONS - count)
     if calibration:
         return {"level": None, "rating": round(rating, 2), "coefficient": round(coefficient, 2), "calibration_remaining": calibration,
-            "next_rating": None, "progress": round(100 * count / 5)}
-    thresholds = [0, 25, 40, 50, 65, 80, 95]
+            "next_rating": None, "progress": round(100 * count / CALIBRATION_LESSONS)}
+    thresholds = list(RANK_THRESHOLDS)
     level = 0
     for n, threshold in enumerate(thresholds[1:], 1):
         if (rating > threshold if n == 1 else rating >= threshold):
             level = n
-    next_rating = thresholds[level + 1] if level < 6 else None
+    next_rating = thresholds[level + 1] if level < len(thresholds) - 1 else None
     progress = 100 if next_rating is None else round(100 * max(0, rating - thresholds[level]) / (next_rating - thresholds[level]))
     return {"level": level, "rating": round(rating, 2), "coefficient": round(coefficient, 2), "calibration_remaining": 0,
         "next_rating": next_rating, "progress": min(100, progress)}

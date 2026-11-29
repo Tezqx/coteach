@@ -15,6 +15,7 @@
       navContacts: "Контакты",
       navAudience: "Для кого",
       navExample: "Пример",
+      navLeaderboard: "Рейтинг",
       openApp: "Открыть CoTeach →",
       heroEyebrow: "Для учителей школ, вузов и онлайн-курсов",
       heroTitle: "ИИ-коуч для роста учителя после каждого урока",
@@ -95,6 +96,40 @@
       exampleDeltaNote: "+1.2 балла к средней оценке",
       exampleLesson: "Урок",
       exampleChartLabel: "Рост оценки за четыре урока",
+      boardEyebrow: "Геймификация",
+      boardTitle: "Звания и таблица лидеров",
+      boardDek: "Учителя растут от разбора к разбору. Здесь видно, как устроены звания CoTeach и кто сейчас впереди по средней оценке из 5.",
+      ranksKicker: "Таблица званий",
+      ranksTitle: "Как учителя растут в CoTeach",
+      ranksFormula: "Рейтинг = 25 × средний балл (из 4) × коэффициент опыта. Первые 5 уникальных уроков — калибровка. В таблице лидеров средний балл показан из 5.",
+      ranksCalibration: "Калибровка: звание появится после 5 уникальных уроков",
+      leadersKicker: "Таблица лидеров",
+      leadersTitle: "Кто сейчас впереди",
+      livePill: "Живой рейтинг",
+      filtersLabel: "Фильтр по формату обучения",
+      filterAll: "Все",
+      filterSchool: "Школа",
+      filterUniversity: "Университет",
+      filterOnline: "Онлайн-курсы",
+      colPlace: "№",
+      colTeacher: "Преподаватель",
+      colScore: "Средняя оценка",
+      colContext: "Где преподаёт",
+      colExperience: "Опыт",
+      colLessons: "Разборов",
+      contextSchool: "Школа",
+      contextUniversity: "Университет",
+      contextOnline: "Онлайн-курсы",
+      expLt1: "менее 1 года",
+      exp13: "1–3 года",
+      exp37: "3–7 лет",
+      exp7: "7+ лет",
+      emptyTitle: "Станьте первым в рейтинге",
+      emptyText: "Пока в живой таблице ещё нет преподавателей с разобранными уроками. Разберите первый урок — и ваше имя может появиться здесь. Ниже — наглядный демо-пример, не реальные учителя.",
+      emptyCta: "Открыть CoTeach →",
+      demoBadge: "Демо-пример таблицы лидеров",
+      scoreOutOf: "из 5",
+      youLabel: "Вы",
       ctaEyebrow: "Готовы попробовать",
       ctaTitle: "Разберите первый урок уже сегодня",
       ctaText: "Откройте CoTeach, расскажите, где преподаёте, загрузите план или аудио — и получите бережный разбор с понятным следующим шагом.",
@@ -120,6 +155,7 @@
       navContacts: "Байланыс",
       navAudience: "Кімге арналған",
       navExample: "Үлгі",
+      navLeaderboard: "Рейтинг",
       openApp: "CoTeach ашу →",
       heroEyebrow: "Мектеп, жоғары оқу орны және онлайн-курс оқытушыларына",
       heroTitle: "Әр сабақтан кейін мұғалімнің өсуіне көмектесетін ЖИ-коуч",
@@ -200,6 +236,40 @@
       exampleDeltaNote: "Орташа баға +1.2 ұпайға өсті",
       exampleLesson: "Сабақ",
       exampleChartLabel: "Төрт сабақтағы баға өсімі",
+      boardEyebrow: "Геймификация",
+      boardTitle: "Атақтар және көшбасшылар кестесі",
+      boardDek: "Мұғалімдер талдаудан талдауға өседі. Мұнда CoTeach атақтары қалай берілетіні және 5 балдық шкала бойынша кім алда екені көрінеді.",
+      ranksKicker: "Атақтар кестесі",
+      ranksTitle: "CoTeach-та мұғалімдер қалай өседі",
+      ranksFormula: "Рейтинг = 25 × орташа ұпай (4-тен) × тәжірибе коэффициенті. Алғашқы 5 бірегей сабақ — калибрлеу. Көшбасшылар кестесінде орташа ұпай 5 балдық шкаламен көрсетіледі.",
+      ranksCalibration: "Калибрлеу: атақ 5 бірегей сабақтан кейін пайда болады",
+      leadersKicker: "Көшбасшылар кестесі",
+      leadersTitle: "Қазір кім алда",
+      livePill: "Тірі рейтинг",
+      filtersLabel: "Оқыту форматы бойынша сүзгі",
+      filterAll: "Барлығы",
+      filterSchool: "Мектеп",
+      filterUniversity: "Университет",
+      filterOnline: "Онлайн-курстар",
+      colPlace: "№",
+      colTeacher: "Оқытушы",
+      colScore: "Орташа баға",
+      colContext: "Қайда сабақ береді",
+      colExperience: "Тәжірибе",
+      colLessons: "Талдаулар",
+      contextSchool: "Мектеп",
+      contextUniversity: "Университет",
+      contextOnline: "Онлайн-курстар",
+      expLt1: "1 жылдан аз",
+      exp13: "1–3 жыл",
+      exp37: "3–7 жыл",
+      exp7: "7+ жыл",
+      emptyTitle: "Рейтингте бірінші болыңыз",
+      emptyText: "Қазір тірі кестеде талданған сабағы бар оқытушылар жоқ. Алғашқы сабақты талдаңыз — есіміңіз осында пайда болуы мүмкін. Төменде — көрнекі демо-мысал, нақты мұғалімдер емес.",
+      emptyCta: "CoTeach ашу →",
+      demoBadge: "Көшбасшылар кестесінің демо-мысалы",
+      scoreOutOf: "5-тен",
+      youLabel: "Сіз",
       ctaEyebrow: "Байқап көруге дайынсыз ба",
       ctaTitle: "Алғашқы сабақты бүгін-ақ талдаңыз",
       ctaText: "CoTeach-ты ашып, қайда сабақ беретініңізді айтыңыз, жоспар немесе аудио жүктеңіз — ұқыпты талдау мен түсінікті келесі қадамды аласыз.",
@@ -225,6 +295,7 @@
       navContacts: "Contact",
       navAudience: "Who it’s for",
       navExample: "Example",
+      navLeaderboard: "Leaderboard",
       openApp: "Open CoTeach →",
       heroEyebrow: "For school, university, and online-course teachers",
       heroTitle: "An AI coach that helps teachers grow after every lesson",
@@ -305,6 +376,40 @@
       exampleDeltaNote: "+1.2 points on the average score",
       exampleLesson: "Lesson",
       exampleChartLabel: "Score growth across four lessons",
+      boardEyebrow: "Gamification",
+      boardTitle: "Ranks and the teacher leaderboard",
+      boardDek: "Teachers grow from one review to the next. Here you can see how CoTeach ranks work and who currently leads on a 5-point average.",
+      ranksKicker: "Ranks table",
+      ranksTitle: "How teachers level up in CoTeach",
+      ranksFormula: "Rating = 25 × average score (out of 4) × an experience coefficient. The first 5 unique lessons are calibration. The leaderboard shows averages on a 5-point scale.",
+      ranksCalibration: "Calibration: a rank appears after 5 unique lessons",
+      leadersKicker: "Teacher leaderboard",
+      leadersTitle: "Who is ahead right now",
+      livePill: "Live ranking",
+      filtersLabel: "Filter by teaching context",
+      filterAll: "All",
+      filterSchool: "School",
+      filterUniversity: "University",
+      filterOnline: "Online courses",
+      colPlace: "#",
+      colTeacher: "Teacher",
+      colScore: "Average score",
+      colContext: "Where they teach",
+      colExperience: "Experience",
+      colLessons: "Reviews",
+      contextSchool: "School",
+      contextUniversity: "University",
+      contextOnline: "Online courses",
+      expLt1: "under 1 year",
+      exp13: "1–3 years",
+      exp37: "3–7 years",
+      exp7: "7+ years",
+      emptyTitle: "Be the first on the leaderboard",
+      emptyText: "No teachers with reviewed lessons are on the live board yet. Review your first lesson and your name can appear here. Below is a clearly labeled demo, not real teachers.",
+      emptyCta: "Open CoTeach →",
+      demoBadge: "Demo example of the leaderboard",
+      scoreOutOf: "out of 5",
+      youLabel: "You",
       ctaEyebrow: "Ready to try",
       ctaTitle: "Review your first lesson today",
       ctaText: "Open CoTeach, tell us where you teach, upload a plan or an audio file, and get a careful review with a clear next step.",
@@ -593,6 +698,8 @@
       btn.classList.toggle("is-active", btn.getAttribute("data-set-lang") === lang);
     });
     renderExample(false);
+    renderRanks();
+    renderLeaderboard();
   }
 
 
@@ -763,8 +870,159 @@
     }
   }
 
+
+  let ranksCatalog = null;
+  let leaderboardContext = "all";
+  let leaderboardLive = null;
+
+  const DEMO_LEADERS = [
+    { display_name: "Алия Нурланова", teaching_context: "school", experience_years: "7+", primary_subject: "Математика", avg_score: 4.6, lessons_count: 12, rank_level: 3 },
+    { display_name: "Ерлан Сатыбалдиев", teaching_context: "university", experience_years: "3-7", primary_subject: "История", avg_score: 4.4, lessons_count: 9, rank_level: 3 },
+    { display_name: "Айгерим Касымова", teaching_context: "online_courses", experience_years: "1-3", primary_subject: "Python", avg_score: 4.25, lessons_count: 8, rank_level: 2 },
+    { display_name: "Нурлан Беков", teaching_context: "school", experience_years: "3-7", primary_subject: "Биология", avg_score: 4.1, lessons_count: 6, rank_level: 2 },
+  ];
+
+  function contextLabel(value) {
+    const pack = I18N[lang] || I18N.ru;
+    return ({ school: pack.contextSchool, university: pack.contextUniversity, online_courses: pack.contextOnline }[value]) || value || "—";
+  }
+
+  function experienceLabel(value) {
+    const pack = I18N[lang] || I18N.ru;
+    return ({ "<1": pack.expLt1, "1-3": pack.exp13, "3-7": pack.exp37, "7+": pack.exp7 }[value]) || value || "—";
+  }
+
+  function rankMeta(level) {
+    const pack = I18N[lang] || I18N.ru;
+    if (!ranksCatalog || level == null || !ranksCatalog.levels[level]) {
+      return { title: pack.ranksCalibration, color: "#94A3B8", icon: "hourglass", criteria: "", description: "" };
+    }
+    const item = ranksCatalog.levels[level];
+    return {
+      title: (item.title && (item.title[lang] || item.title.ru)) || "",
+      color: item.color,
+      icon: item.icon,
+      criteria: (item.criteria && (item.criteria[lang] || item.criteria.ru)) || "",
+      description: (item.description && (item.description[lang] || item.description.ru)) || "",
+    };
+  }
+
+  function renderRanks() {
+    const grid = document.getElementById("ranks-grid");
+    const formula = document.getElementById("ranks-formula");
+    if (!grid) return;
+    const pack = I18N[lang] || I18N.ru;
+    if (formula && ranksCatalog && ranksCatalog.formula) {
+      formula.textContent = ranksCatalog.formula[lang] || ranksCatalog.formula.ru || pack.ranksFormula;
+    } else if (formula) {
+      formula.textContent = pack.ranksFormula;
+    }
+    if (!ranksCatalog) {
+      grid.innerHTML = "";
+      return;
+    }
+    grid.innerHTML = ranksCatalog.levels.map((item) => {
+      const title = item.title[lang] || item.title.ru;
+      const criteria = item.criteria[lang] || item.criteria.ru;
+      const description = item.description[lang] || item.description.ru;
+      return `<article class="rank-tile" style="--rank-color:${esc(item.color)}">
+        <span class="rank-tile-level">${item.level + 1}</span>
+        <h4>${esc(title)}</h4>
+        <p class="rank-tile-criteria">${esc(criteria)}</p>
+        <p>${esc(description)}</p>
+      </article>`;
+    }).join("");
+  }
+
+  function demoEntries() {
+    return DEMO_LEADERS
+      .filter((row) => leaderboardContext === "all" || row.teaching_context === leaderboardContext)
+      .map((row, index) => ({ ...row, position: index + 1, rank: { level: row.rank_level }, is_current: false }));
+  }
+
+  function renderLeaderboard() {
+    const wrap = document.getElementById("leaderboard-table-wrap");
+    const empty = document.getElementById("leaderboard-empty");
+    const badge = document.getElementById("leaderboard-demo-badge");
+    const live = document.getElementById("leaderboard-live");
+    if (!wrap) return;
+    const pack = I18N[lang] || I18N.ru;
+    const isLive = !!(leaderboardLive && Array.isArray(leaderboardLive.entries) && leaderboardLive.entries.length);
+    const rows = isLive ? leaderboardLive.entries : demoEntries();
+    if (live) live.classList.toggle("hidden", !isLive);
+    if (empty) empty.classList.toggle("hidden", isLive);
+    if (badge) badge.classList.toggle("hidden", isLive);
+    if (!rows.length) {
+      wrap.innerHTML = "";
+      return;
+    }
+    wrap.innerHTML = `<table class="board-table">
+      <thead>
+        <tr>
+          <th>${esc(pack.colPlace)}</th>
+          <th>${esc(pack.colTeacher)}</th>
+          <th>${esc(pack.colScore)}</th>
+          <th>${esc(pack.colContext)}</th>
+          <th>${esc(pack.colExperience)}</th>
+          <th>${esc(pack.colLessons)}</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((row) => {
+          const rank = rankMeta(row.rank && row.rank.level);
+          const you = row.is_current ? `<span class="you-pill">${esc(pack.youLabel)}</span>` : "";
+          const score = Number(row.avg_score).toFixed(2).replace(/\.?0+$/, (m) => m.startsWith(".") ? m.replace(/0+$/, "").replace(/\.$/, ".0") : "") ;
+          const pretty = Number(row.avg_score).toLocaleString(lang === "kk" ? "kk-KZ" : lang, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+          return `<tr class="${row.is_current ? "is-you" : ""}">
+            <td data-label="${esc(pack.colPlace)}"><span class="board-place">${row.position}</span></td>
+            <td data-label="${esc(pack.colTeacher)}">
+              <div class="board-teacher">
+                <strong>${esc(row.display_name)}</strong>${you}
+                <span class="rank-chip" style="--rank-color:${esc(rank.color)}">${esc(rank.title)}</span>
+              </div>
+            </td>
+            <td data-label="${esc(pack.colScore)}"><strong class="board-score">${esc(pretty)}</strong> <span class="board-scale">/ 5</span></td>
+            <td data-label="${esc(pack.colContext)}">${esc(contextLabel(row.teaching_context))}</td>
+            <td data-label="${esc(pack.colExperience)}">${esc(experienceLabel(row.experience_years))}</td>
+            <td data-label="${esc(pack.colLessons)}">${esc(row.lessons_count)}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>`;
+  }
+
+  async function loadBoardData() {
+    try {
+      const [ranksRes, boardRes] = await Promise.all([
+        fetch("/api/ranks"),
+        fetch(`/api/leaderboard?context=${encodeURIComponent(leaderboardContext)}&limit=20&language=${encodeURIComponent(lang)}`),
+      ]);
+      if (ranksRes.ok) ranksCatalog = await ranksRes.json();
+      if (boardRes.ok) leaderboardLive = await boardRes.json();
+      else leaderboardLive = { entries: [] };
+    } catch (err) {
+      leaderboardLive = leaderboardLive || { entries: [] };
+    }
+    renderRanks();
+    renderLeaderboard();
+  }
+
+  function bindLeaderboard() {
+    document.querySelectorAll("[data-board-context]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        leaderboardContext = btn.getAttribute("data-board-context") || "all";
+        document.querySelectorAll("[data-board-context]").forEach((el) => {
+          el.classList.toggle("is-active", el === btn);
+        });
+        loadBoardData();
+      });
+    });
+    loadBoardData();
+  }
+
   applyLang(lang);
   bindExample();
+  bindLeaderboard();
 
   document.querySelectorAll("[data-set-lang]").forEach((btn) => {
     btn.addEventListener("click", () => applyLang(btn.getAttribute("data-set-lang")));
@@ -786,7 +1044,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 
   const bar = document.getElementById("scroll-bar");
-  const sectionIds = ["about", "audience", "problems", "how", "example", "contacts"];
+  const sectionIds = ["about", "audience", "problems", "how", "example", "leaderboard", "contacts"];
   function onScroll() {
     const doc = document.documentElement;
     const max = doc.scrollHeight - doc.clientHeight;

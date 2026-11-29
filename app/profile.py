@@ -21,6 +21,10 @@ PROFILE_COLUMNS = (
     ("growth_goal", "TEXT"),
 )
 PROFILE_FIELDS = tuple(name for name, _typ in PROFILE_COLUMNS)
+# Integer 1/0 so the same SQL works on SQLite and PostgreSQL.
+ACCOUNT_FLAG_COLUMNS = (
+    ("show_in_leaderboard", "INTEGER DEFAULT 1"),
+)
 
 CONTEXT_COACHING = {
     "school": (
@@ -228,8 +232,9 @@ def from_account(account: dict | None, override_context: str | None = None) -> d
 
 def ensure_account_profile_columns(conn) -> None:
     """Idempotent schema upgrade for existing SQLite and PostgreSQL databases."""
+    columns = PROFILE_COLUMNS + ACCOUNT_FLAG_COLUMNS
     if getattr(conn, "pg", False):
-        for name, typ in PROFILE_COLUMNS:
+        for name, typ in columns:
             conn.execute(f'ALTER TABLE accounts ADD COLUMN IF NOT EXISTS {name} {typ}')
         return
     rows = conn.execute("PRAGMA table_info(accounts)").fetchall()
@@ -239,6 +244,6 @@ def ensure_account_profile_columns(conn) -> None:
             existing.add(row["name"])
         except (KeyError, IndexError, TypeError):
             existing.add(row[1])
-    for name, typ in PROFILE_COLUMNS:
+    for name, typ in columns:
         if name not in existing:
             conn.execute(f"ALTER TABLE accounts ADD COLUMN {name} {typ}")

@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CoTeach</title>
   <link rel="icon" href="/brand/favicon.png" type="image/png" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261129-onboarding1" />
-  <link rel="stylesheet" href="/static/workspace.css?v=20261129-onboarding1" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261129-leaderboard1" />
+  <link rel="stylesheet" href="/static/workspace.css?v=20261129-leaderboard1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
-  <script src="/static/program.js?v=20261129-onboarding1" defer></script>
-  <script src="/static/dashboard.js?v=20261129-onboarding1" defer></script>
-  <script src="/static/audio.js?v=20261129-onboarding1" defer></script>
-  <script src="/static/accounts.js?v=20261129-onboarding1" defer></script>
-  <script src="/static/app.js?v=20261129-onboarding1" defer></script>
+  <script src="/static/program.js?v=20261129-leaderboard1" defer></script>
+  <script src="/static/dashboard.js?v=20261129-leaderboard1" defer></script>
+  <script src="/static/audio.js?v=20261129-leaderboard1" defer></script>
+  <script src="/static/accounts.js?v=20261129-leaderboard1" defer></script>
+  <script src="/static/leaderboard.js?v=20261129-leaderboard1" defer></script>
+  <script src="/static/app.js?v=20261129-leaderboard1" defer></script>
 </head>
 <body class="session-pending">
   <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
@@ -83,6 +84,7 @@
       <button type="button" id="tab-analyze" data-view="analyze"><i data-lucide="file-plus-2"></i><span data-i18n="tabAnalyze"></span></button>
       <button type="button" id="tab-progress" data-view="progress"><i data-lucide="chart-no-axes-combined"></i><span data-di18n="lessons"></span></button>
       <button type="button" id="tab-program" data-view="program"><i data-lucide="sprout"></i><span data-di18n="program"></span></button>
+      <button type="button" id="tab-leaderboard" data-view="leaderboard"><i data-lucide="trophy"></i><span data-di18n="leaderboard"></span></button>
     </nav>
     <div class="account-actions"><button type="button" id="account-add"><i data-lucide="user-plus"></i><span data-acopy="addAccount"></span></button><button type="button" id="account-logout"><i data-lucide="log-out"></i><span data-acopy="logout"></span></button></div>
     <button type="button" class="sidebar-bottom" id="tab-profile" data-view="profile" aria-controls="view-profile"><span class="profile-avatar" id="profile-avatar">C</span><span class="profile-details"><strong id="profile-name"></strong><small data-di18n="personalSpace"></small></span><i data-lucide="chevron-right" aria-hidden="true"></i></button>
@@ -179,6 +181,46 @@
         <div id="feedback" class="feedback hidden"></div>
       </section>
 
+      <section id="view-leaderboard" class="view hidden">
+        <div class="page-heading">
+          <span class="eyebrow" data-li18n="eyebrow">Геймификация</span>
+          <h1 data-li18n="title">Рейтинг</h1>
+          <p data-li18n="intro">Живая таблица лидеров и все звания CoTeach. Средняя оценка показывается из 5.</p>
+        </div>
+        <p id="leaderboard-error" class="error hidden" role="alert"></p>
+        <article class="card board-app-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow" data-li18n="leadersKicker">Таблица лидеров</span>
+              <h2 data-li18n="leadersTitle">Кто сейчас впереди</h2>
+            </div>
+            <span class="live-pill hidden" id="app-leaderboard-live" data-li18n="livePill">Живой рейтинг</span>
+          </div>
+          <div class="board-filters" id="app-leaderboard-filters" role="tablist">
+            <button type="button" class="chip is-active" data-app-board-context="all" data-li18n="filterAll">Все</button>
+            <button type="button" class="chip" data-app-board-context="school" data-li18n="filterSchool">Школа</button>
+            <button type="button" class="chip" data-app-board-context="university" data-li18n="filterUniversity">Университет</button>
+            <button type="button" class="chip" data-app-board-context="online_courses" data-li18n="filterOnline">Онлайн-курсы</button>
+          </div>
+          <p id="app-leaderboard-position" class="board-position-note hidden"></p>
+          <div class="board-empty hidden" id="app-leaderboard-empty">
+            <h3 data-li18n="emptyTitle">Станьте первым в рейтинге</h3>
+            <p data-li18n="emptyText">Пока здесь нет преподавателей с разобранными уроками. Разберите первый урок — и вы можете появиться в таблице.</p>
+            <button type="button" class="btn primary" id="app-leaderboard-start" data-li18n="emptyCta">Разобрать урок</button>
+          </div>
+          <div id="app-leaderboard-table" class="board-table-wrap"></div>
+        </article>
+        <article class="card board-app-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow" data-li18n="ranksKicker">Таблица званий</span>
+              <h2 data-li18n="ranksTitle">Как учителя растут в CoTeach</h2>
+            </div>
+          </div>
+          <p class="audio-explainer" id="app-ranks-formula" data-li18n="ranksFormula"></p>
+          <div class="ranks-grid app-ranks-grid" id="app-ranks-grid"></div>
+        </article>
+      </section>
       <section id="view-progress" class="view hidden">
         <div class="page-heading"><span class="eyebrow" data-di18n="yourGrowth"></span><h1 data-di18n="lessons"></h1><p data-di18n="historyIntro"></p></div>
         <form id="progress-form" class="card form-card inline">

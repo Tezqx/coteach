@@ -342,3 +342,117 @@ input[readonly] { background: #f5f7f1; color: #5e7066; }
   .choice-grid { grid-template-columns: 1fr; }
   .choice-card { min-height: 0; }
 }
+
+/* Leaderboard & ranks in the teacher workspace */
+.board-app-card { margin-bottom: 20px; }
+.board-app-card .section-heading { align-items: flex-start; gap: 12px; }
+.board-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
+.board-filters .chip {
+  cursor: pointer;
+  background: #fff;
+  color: #334155;
+  border-color: #d7ddd8;
+}
+.board-filters .chip.is-active { background: #0B6E4F; color: #fff; border-color: #0B6E4F; }
+.board-position-note { margin: 0 0 14px; color: #065F46; font-weight: 600; }
+.board-empty {
+  background: #F8FAF9;
+  border: 1px dashed rgba(11, 110, 79, 0.28);
+  border-radius: 16px;
+  padding: 18px 18px 16px;
+  margin-bottom: 12px;
+}
+.board-empty h3 { margin: 0 0 8px; }
+.board-empty p { margin: 0 0 14px; color: #4B5563; }
+.live-pill, .you-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.live-pill { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
+.live-pill.hidden, .board-empty.hidden, .board-position-note.hidden { display: none; }
+.you-pill { background: #0B6E4F; color: #fff; margin-left: 8px; padding: 2px 8px; }
+.board-table-wrap { overflow-x: auto; }
+.board-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.board-table th {
+  text-align: left;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6B7280;
+  padding: 0 12px 10px;
+  border-bottom: 1px solid #e6e6e1;
+}
+.board-table td { padding: 14px 12px; border-bottom: 1px solid #eeeae4; vertical-align: middle; }
+.board-table tr.is-you { background: #ECFDF5; }
+.board-place {
+  display: inline-flex;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  background: #F3F4F6;
+}
+.board-table tbody tr:nth-child(1) .board-place { background: #0B6E4F; color: #fff; }
+.board-table tbody tr:nth-child(2) .board-place { background: #065F46; color: #fff; }
+.board-table tbody tr:nth-child(3) .board-place { background: #111827; color: #fff; }
+.board-teacher { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.rank-chip {
+  --rank-color: #0B6E4F;
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--rank-color);
+  background: color-mix(in srgb, var(--rank-color) 14%, #fff);
+}
+.board-score { font-variant-numeric: tabular-nums; }
+.board-scale { color: #6B7280; font-size: 13px; }
+.app-ranks-grid, .ranks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.rank-tile {
+  --rank-color: #0B6E4F;
+  border: 1px solid #e6e6e1;
+  border-radius: 16px;
+  padding: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--rank-color) 10%, #fff) 0%, #fff 48%);
+  box-shadow: inset 0 3px 0 var(--rank-color);
+}
+.rank-tile.is-current { outline: 2px solid var(--rank-color); outline-offset: 1px; }
+.rank-tile-level {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--rank-color);
+  margin-bottom: 8px;
+}
+.rank-tile h4 { margin: 0 0 6px; font-size: 0.98rem; }
+.rank-tile-criteria { margin: 0 0 8px; font-size: 12px; font-weight: 650; color: var(--rank-color); }
+.rank-tile p { margin: 0; color: #4B5563; font-size: 13px; line-height: 1.45; }
+.leaderboard-toggle { margin-top: 16px; }
+@media (max-width: 720px) {
+  .board-table thead { display: none; }
+  .board-table, .board-table tbody, .board-table tr, .board-table td { display: block; width: 100%; }
+  .board-table tr { border: 1px solid #e6e6e1; border-radius: 14px; margin-bottom: 10px; padding: 6px 0; }
+  .board-table td { display: flex; justify-content: space-between; gap: 12px; border: 0; }
+  .board-table td::before { content: attr(data-label); color: #6B7280; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+  .board-teacher { align-items: flex-end; text-align: right; }
+}

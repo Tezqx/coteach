@@ -243,7 +243,7 @@ class LandingAndAppCopyTests(unittest.TestCase):
         self.assertIn("Университет", body)
         self.assertIn("Онлайн-школа / курсы", body)
         self.assertIn("/static/brand/chalkboard-hero.webp", body)
-        self.assertIn("20261129-example1", body)
+        self.assertIn("20261129-leaderboard1", body)
         self.assertIn('class="previews bento-grid"', body)
 
     def test_app_has_onboarding_and_flexible_form(self):
@@ -255,7 +255,7 @@ class LandingAndAppCopyTests(unittest.TestCase):
         self.assertIn('id="teaching-context"', body)
         self.assertIn('value="lecture"', body)
         self.assertIn('value="webinar"', body)
-        self.assertIn("20261129-onboarding1", body)
+        self.assertIn("20261129-leaderboard1", body)
 
 
 if __name__ == "__main__":
