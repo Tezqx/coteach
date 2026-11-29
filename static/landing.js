@@ -14,6 +14,7 @@
       navHow: "Как работает",
       navContacts: "Контакты",
       navAudience: "Для кого",
+      navExample: "Пример",
       openApp: "Открыть CoTeach →",
       heroEyebrow: "Для учителей школ, вузов и онлайн-курсов",
       heroTitle: "ИИ-коуч для роста учителя после каждого урока",
@@ -78,6 +79,22 @@
       how2Text: "Структурированная обратная связь по критериям и аналитика времени речи преподавателя и обучающихся.",
       how3Title: "Растите по плану",
       how3Text: "Следуйте персональной программе роста и смотрите, как меняется практика от урока к уроку.",
+      exampleEyebrow: "Живой пример",
+      exampleTitle: "Пример разбора урока и прогресса",
+      exampleDek: "Так выглядит обратная связь CoTeach: конкретный разбор занятия и видимый рост за несколько недель. Это иллюстрация, а не данные реального учителя.",
+      exampleBadge: "Демо-пример",
+      exampleTabsLabel: "Примеры по формату обучения",
+      exampleTabSchool: "Школа",
+      exampleTabUniversity: "Университет",
+      exampleTabOnline: "Онлайн-курс",
+      exampleReviewKicker: "Пример разбора урока",
+      exampleProgressKicker: "Пример прогресса за 4 недели",
+      exampleStrengths: "Сильные стороны",
+      exampleTips: "Точки роста и шаг на следующий урок",
+      exampleSkills: "Освоенные фокусы",
+      exampleDeltaNote: "+1.2 балла к средней оценке",
+      exampleLesson: "Урок",
+      exampleChartLabel: "Рост оценки за четыре урока",
       ctaEyebrow: "Готовы попробовать",
       ctaTitle: "Разберите первый урок уже сегодня",
       ctaText: "Откройте CoTeach, расскажите, где преподаёте, загрузите план или аудио — и получите бережный разбор с понятным следующим шагом.",
@@ -102,6 +119,7 @@
       navHow: "Қалай жұмыс істейді",
       navContacts: "Байланыс",
       navAudience: "Кімге арналған",
+      navExample: "Үлгі",
       openApp: "CoTeach ашу →",
       heroEyebrow: "Мектеп, жоғары оқу орны және онлайн-курс оқытушыларына",
       heroTitle: "Әр сабақтан кейін мұғалімнің өсуіне көмектесетін ЖИ-коуч",
@@ -166,6 +184,22 @@
       how2Text: "Критерийлер бойынша құрылымды кері байланыс және оқытушы мен білім алушы сөйлеу уақытының аналитикасы.",
       how3Title: "Жоспармен өсіңіз",
       how3Text: "Жеке өсу бағдарламасын орындап, тәжірибенің сабақтан сабаққа қалай өзгеретінін көріңіз.",
+      exampleEyebrow: "Нақты үлгі",
+      exampleTitle: "Сабақ талдауы мен прогресс үлгісі",
+      exampleDek: "CoTeach кері байланысы осылай көрінеді: нақты сабақ талдауы және бірнеше аптадағы айқын өсу. Бұл иллюстрация, нақты мұғалімнің деректері емес.",
+      exampleBadge: "Демо-мысал",
+      exampleTabsLabel: "Оқыту форматы бойынша үлгілер",
+      exampleTabSchool: "Мектеп",
+      exampleTabUniversity: "Университет",
+      exampleTabOnline: "Онлайн-курс",
+      exampleReviewKicker: "Сабақ талдауының үлгісі",
+      exampleProgressKicker: "4 аптадағы прогресс үлгісі",
+      exampleStrengths: "Күшті тұстар",
+      exampleTips: "Өсу нүктелері және келесі сабаққа қадам",
+      exampleSkills: "Игерілген фокустар",
+      exampleDeltaNote: "Орташа баға +1.2 ұпайға өсті",
+      exampleLesson: "Сабақ",
+      exampleChartLabel: "Төрт сабақтағы баға өсімі",
       ctaEyebrow: "Байқап көруге дайынсыз ба",
       ctaTitle: "Алғашқы сабақты бүгін-ақ талдаңыз",
       ctaText: "CoTeach-ты ашып, қайда сабақ беретініңізді айтыңыз, жоспар немесе аудио жүктеңіз — ұқыпты талдау мен түсінікті келесі қадамды аласыз.",
@@ -190,6 +224,7 @@
       navHow: "How it works",
       navContacts: "Contact",
       navAudience: "Who it’s for",
+      navExample: "Example",
       openApp: "Open CoTeach →",
       heroEyebrow: "For school, university, and online-course teachers",
       heroTitle: "An AI coach that helps teachers grow after every lesson",
@@ -254,6 +289,22 @@
       how2Text: "Structured criteria-based feedback, plus analytics of teacher and learner talk time.",
       how3Title: "Follow a growth plan",
       how3Text: "Work through a personal program and watch your practice change from lesson to lesson.",
+      exampleEyebrow: "A working example",
+      exampleTitle: "Sample lesson review and progress",
+      exampleDek: "This is what CoTeach feedback looks like: a concrete session review and visible growth over a few weeks. It is an illustration, not a real teacher’s data.",
+      exampleBadge: "Sample example",
+      exampleTabsLabel: "Examples by teaching setting",
+      exampleTabSchool: "School",
+      exampleTabUniversity: "University",
+      exampleTabOnline: "Online course",
+      exampleReviewKicker: "Sample lesson review",
+      exampleProgressKicker: "Sample progress over 4 weeks",
+      exampleStrengths: "Strengths",
+      exampleTips: "Growth points and a next-lesson step",
+      exampleSkills: "Focus skills completed",
+      exampleDeltaNote: "+1.2 points on the average score",
+      exampleLesson: "Lesson",
+      exampleChartLabel: "Score growth across four lessons",
       ctaEyebrow: "Ready to try",
       ctaTitle: "Review your first lesson today",
       ctaText: "Open CoTeach, tell us where you teach, upload a plan or an audio file, and get a careful review with a clear next step.",
@@ -266,6 +317,252 @@
       contactText: "The public entry point today is GitHub. We’ll add email and Telegram here once they are ready for teachers.",
     },
   };
+
+
+  const EXAMPLES = {
+    ru: {
+      school: {
+        title: "Алгебра, 8 класс · Линейные функции",
+        type: "План урока",
+        score: 4.2,
+        bars: [
+          { label: "Цели и структура", value: 4.4 },
+          { label: "Вовлечённость", value: 3.8 },
+          { label: "Обратная связь", value: 4.0 },
+          { label: "Темп и ясность", value: 4.5 }
+        ],
+        strengths: [
+          "Цель урока сформулирована просто и видна на доске с первой минуты.",
+          "Задача с графиком даёт ученикам время подумать, а не только повторить формулу."
+        ],
+        tips: [
+          { title: "Поднимите вопрос от повторения к объяснению", quote: "Как изменится график, если коэффициент k станет отрицательным?" },
+          { title: "Закройте урок двумя критериями успеха", quote: "В последние 4 минуты ученик сам проверяет: «Я могу объяснить наклон прямой» и «Я могу построить график по двум точкам»." }
+        ],
+        lessons: [3.4, 3.8, 4.2, 4.6],
+        delta: "+1.2",
+        deltaNote: "+1.2 балла к средней оценке",
+        talkLabel: "Речь учеников",
+        talkFrom: 19,
+        talkTo: 34,
+        skills: ["Открытые вопросы", "Время на практику", "Видимые критерии успеха"]
+      },
+      university: {
+        title: "Теория вероятностей, 2 курс · Семинар",
+        type: "Семинар",
+        score: 4.3,
+        bars: [
+          { label: "Цели и структура", value: 4.3 },
+          { label: "Вовлечённость", value: 4.1 },
+          { label: "Обратная связь", value: 4.0 },
+          { label: "Темп и ясность", value: 4.6 }
+        ],
+        strengths: [
+          "Задача со страховым случаем сразу связывает условную вероятность с профессиональной практикой.",
+          "После вопроса остаётся пауза: студенты успевают сформулировать гипотезу до объяснения."
+        ],
+        tips: [
+          { title: "Сделайте дискуссию столкновением аргументов", quote: "Почему здесь работает формула Байеса, а не простое отношение частот?" },
+          { title: "Закрепите мысль выходным билетом", quote: "В одном предложении: где эта модель ломается, если данные смещены?" }
+        ],
+        lessons: [3.5, 3.9, 4.2, 4.5],
+        delta: "+1.0",
+        deltaNote: "+1.0 балла к средней оценке",
+        talkLabel: "Речь студентов",
+        talkFrom: 22,
+        talkTo: 38,
+        skills: ["Дискуссия в семинаре", "Связь теории с практикой", "Обратная связь по аргументации"]
+      },
+      online_courses: {
+        title: "Python для начинающих · Живой вебинар",
+        type: "Вебинар",
+        score: 4.1,
+        bars: [
+          { label: "Цели и структура", value: 4.2 },
+          { label: "Вовлечённость", value: 3.9 },
+          { label: "Обратная связь", value: 4.0 },
+          { label: "Темп и ясность", value: 4.3 }
+        ],
+        strengths: [
+          "Ошибка в коде разбирается вслух и в чате одновременно — новички не теряются за быстрым набором.",
+          "Короткие паузы «попробуйте сами 90 секунд» уже появляются, хотя их пока мало."
+        ],
+        tips: [
+          { title: "Перед демо соберите прогноз в чате", quote: "Что выведет этот цикл — 4, 5 или ошибку? Разберём самый частый ответ." },
+          { title: "После новой конструкции дайте шаблон ответа", quote: "Напишите в чат одну строку, где вы используете этот метод на своих данных." }
+        ],
+        lessons: [3.3, 3.7, 4.0, 4.4],
+        delta: "+1.1",
+        deltaNote: "+1.1 балла к средней оценке",
+        talkLabel: "Ответы участников",
+        talkFrom: 14,
+        talkTo: 29,
+        skills: ["Интерактив в чате", "Паузы на практику", "Удержание внимания на экране"]
+      }
+    },
+    kk: {
+      school: {
+        title: "Алгебра, 8-сынып · Сызықтық функциялар",
+        type: "Сабақ жоспары",
+        score: 4.2,
+        bars: [
+          { label: "Мақсат пен құрылым", value: 4.4 },
+          { label: "Тартқыштық", value: 3.8 },
+          { label: "Кері байланыс", value: 4.0 },
+          { label: "Қарқын мен айқындық", value: 4.5 }
+        ],
+        strengths: [
+          "Сабақ мақсаты қарапайым тұжырымдалған және алғашқы минуттан тақтада көрінеді.",
+          "График есебі оқушыларға тек формуланы қайталамай, ойлануға уақыт береді."
+        ],
+        tips: [
+          { title: "Сұрақты қайталаудан түсіндіруге көтеріңіз", quote: "k коэффициенті теріс болса, график қалай өзгереді?" },
+          { title: "Сабақты екі табыс критерийімен жабыңыз", quote: "Соңғы 4 минутта оқушы өзі тексереді: «Түзудің еңісін түсіндіре аламын» және «Екі нүкте бойынша график тұрғыза аламын»." }
+        ],
+        lessons: [3.4, 3.8, 4.2, 4.6],
+        delta: "+1.2",
+        deltaNote: "Орташа баға +1.2 ұпайға өсті",
+        talkLabel: "Оқушылардың сөйлеуі",
+        talkFrom: 19,
+        talkTo: 34,
+        skills: ["Ашық сұрақтар", "Практикаға уақыт", "Көрінетін табыс критерийлері"]
+      },
+      university: {
+        title: "Ықтималдықтар теориясы, 2-курс · Семинар",
+        type: "Семинар",
+        score: 4.3,
+        bars: [
+          { label: "Мақсат пен құрылым", value: 4.3 },
+          { label: "Тартқыштық", value: 4.1 },
+          { label: "Кері байланыс", value: 4.0 },
+          { label: "Қарқын мен айқындық", value: 4.6 }
+        ],
+        strengths: [
+          "Сақтандыру жағдайындағы есеп шартты ықтималдықты кәсіби тәжірибемен бірден байланыстырады.",
+          "Сұрақтан кейін үзіліс қалады: студенттер түсіндірмеге дейін болжам айтуға үлгереді."
+        ],
+        tips: [
+          { title: "Пікірталасты дәлелдер қақтығысына айналдырыңыз", quote: "Мұнда неге қарапайым жиілік қатынасы емес, Байес формуласы жұмыс істейді?" },
+          { title: "Ойды шығу билетімен бекітіңіз", quote: "Бір сөйлеммен: деректер ығысқанда бұл модель қай жерде бұзылады?" }
+        ],
+        lessons: [3.5, 3.9, 4.2, 4.5],
+        delta: "+1.0",
+        deltaNote: "Орташа баға +1.0 ұпайға өсті",
+        talkLabel: "Студенттердің сөйлеуі",
+        talkFrom: 22,
+        talkTo: 38,
+        skills: ["Семинардағы пікірталас", "Теория мен тәжірибенің байланысы", "Дәлелге кері байланыс"]
+      },
+      online_courses: {
+        title: "Бастаушыларға арналған Python · Тікелей вебинар",
+        type: "Вебинар",
+        score: 4.1,
+        bars: [
+          { label: "Мақсат пен құрылым", value: 4.2 },
+          { label: "Тартқыштық", value: 3.9 },
+          { label: "Кері байланыс", value: 4.0 },
+          { label: "Қарқын мен айқындық", value: 4.3 }
+        ],
+        strengths: [
+          "Кодтағы қате дауыстап және чатта бірге талданады — бастаушылар жылдам теруден адаспайды.",
+          "«90 секунд өзіңіз көріңіз» сияқты қысқа үзілістер пайда болған, бірақ әзірге аз."
+        ],
+        tips: [
+          { title: "Демоның алдында чатта болжам жинаңыз", quote: "Бұл цикл не шығарады — 4, 5 пе, әлде қате ме? Ең жиі жауапты талдаймыз." },
+          { title: "Жаңа конструкциядан кейін жауап үлгісін беріңіз", quote: "Чатқа осы әдісті өз деректеріңізде қолданатын бір жол жазыңыз." }
+        ],
+        lessons: [3.3, 3.7, 4.0, 4.4],
+        delta: "+1.1",
+        deltaNote: "Орташа баға +1.1 ұпайға өсті",
+        talkLabel: "Қатысушылардың жауаптары",
+        talkFrom: 14,
+        talkTo: 29,
+        skills: ["Чаттағы интерактив", "Практикаға үзілістер", "Экрандағы назарды ұстау"]
+      }
+    },
+    en: {
+      school: {
+        title: "Algebra, grade 8 · Linear functions",
+        type: "Lesson plan",
+        score: 4.2,
+        bars: [
+          { label: "Goals and structure", value: 4.4 },
+          { label: "Engagement", value: 3.8 },
+          { label: "Feedback", value: 4.0 },
+          { label: "Pacing and clarity", value: 4.5 }
+        ],
+        strengths: [
+          "The lesson objective is plainly worded and visible on the board from the first minute.",
+          "The graphing task gives students time to think, not only to repeat a formula."
+        ],
+        tips: [
+          { title: "Lift the question from recall to explanation", quote: "How will the graph change if the coefficient k becomes negative?" },
+          { title: "Close the lesson with two success criteria", quote: "In the last 4 minutes, students self-check: “I can explain the slope” and “I can plot the graph from two points.”" }
+        ],
+        lessons: [3.4, 3.8, 4.2, 4.6],
+        delta: "+1.2",
+        deltaNote: "+1.2 points on the average score",
+        talkLabel: "Student talk",
+        talkFrom: 19,
+        talkTo: 34,
+        skills: ["Open questions", "Time for practice", "Visible success criteria"]
+      },
+      university: {
+        title: "Probability theory, year 2 · Seminar",
+        type: "Seminar",
+        score: 4.3,
+        bars: [
+          { label: "Goals and structure", value: 4.3 },
+          { label: "Engagement", value: 4.1 },
+          { label: "Feedback", value: 4.0 },
+          { label: "Pacing and clarity", value: 4.6 }
+        ],
+        strengths: [
+          "An insurance-case problem immediately links conditional probability to professional practice.",
+          "A pause after the question lets students form a hypothesis before the explanation."
+        ],
+        tips: [
+          { title: "Turn discussion into a clash of arguments", quote: "Why does Bayes’ rule work here, rather than a simple ratio of frequencies?" },
+          { title: "Lock the idea in with an exit ticket", quote: "In one sentence: where does this model break if the data are biased?" }
+        ],
+        lessons: [3.5, 3.9, 4.2, 4.5],
+        delta: "+1.0",
+        deltaNote: "+1.0 points on the average score",
+        talkLabel: "Student talk",
+        talkFrom: 22,
+        talkTo: 38,
+        skills: ["Seminar discussion", "Theory-to-practice links", "Feedback on argumentation"]
+      },
+      online_courses: {
+        title: "Python for beginners · Live webinar",
+        type: "Webinar",
+        score: 4.1,
+        bars: [
+          { label: "Goals and structure", value: 4.2 },
+          { label: "Engagement", value: 3.9 },
+          { label: "Feedback", value: 4.0 },
+          { label: "Pacing and clarity", value: 4.3 }
+        ],
+        strengths: [
+          "A coding error is unpacked aloud and in chat at once, so beginners are not lost in fast typing.",
+          "Short “try it yourself for 90 seconds” pauses are already appearing, even if there are still too few."
+        ],
+        tips: [
+          { title: "Collect a prediction in chat before the demo", quote: "What will this loop print — 4, 5, or an error? We’ll unpack the most common answer." },
+          { title: "After each new construct, give a reply template", quote: "Drop one line in chat where you use this method on your own data." }
+        ],
+        lessons: [3.3, 3.7, 4.0, 4.4],
+        delta: "+1.1",
+        deltaNote: "+1.1 points on the average score",
+        talkLabel: "Participant responses",
+        talkFrom: 14,
+        talkTo: 29,
+        skills: ["Chat interaction", "Pauses for practice", "Holding attention on screen"]
+      }
+    }
+  };
+
+  let exampleTab = "school";
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -295,9 +592,179 @@
     document.querySelectorAll("[data-set-lang]").forEach((btn) => {
       btn.classList.toggle("is-active", btn.getAttribute("data-set-lang") === lang);
     });
+    renderExample(false);
+  }
+
+
+  function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, (ch) => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]
+    ));
+  }
+
+  function exampleData() {
+    const pack = EXAMPLES[lang] || EXAMPLES.ru;
+    return pack[exampleTab] || pack.school;
+  }
+
+  function chartGeometry(scores) {
+    const width = 320, height = 160, padX = 28, padTop = 22, padBottom = 32;
+    const min = 3, max = 5;
+    const innerW = width - padX * 2;
+    const innerH = height - padTop - padBottom;
+    const pts = scores.map((score, i) => {
+      const x = padX + (i * innerW) / Math.max(1, scores.length - 1);
+      const y = padTop + (1 - (score - min) / (max - min)) * innerH;
+      return { x, y, score };
+    });
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+    const last = pts[pts.length - 1];
+    const first = pts[0];
+    const area = `${line} L${last.x.toFixed(1)} ${height - padBottom} L${first.x.toFixed(1)} ${height - padBottom} Z`;
+    return { pts, line, area, width, height, padTop, padBottom, min, max };
+  }
+
+  function renderExample(animate) {
+    const root = document.getElementById("example-showcase");
+    const data = exampleData();
+    if (!root || !data) return;
+    const pack = I18N[lang] || I18N.ru;
+    const title = document.getElementById("example-review-title");
+    const type = document.getElementById("example-type");
+    const score = document.getElementById("example-score");
+    if (title) title.textContent = data.title;
+    if (type) type.textContent = data.type;
+    if (score) score.textContent = data.score.toFixed(1);
+    const scoreWrap = document.querySelector(".example-score");
+    if (scoreWrap) scoreWrap.setAttribute("aria-label", `${pack.exampleReviewKicker || ""} ${data.score.toFixed(1)} / 5`);
+    const rubric = document.getElementById("example-rubric");
+    if (rubric) {
+      rubric.innerHTML = data.bars.map((item) => {
+        const pct = Math.round((item.value / 5) * 100);
+        return `<li><div class="row"><span>${esc(item.label)}</span><strong>${item.value.toFixed(1)}</strong></div><span class="example-track"><i style="--value:${pct}%"></i></span></li>`;
+      }).join("");
+    }
+    const strengths = document.getElementById("example-strengths");
+    if (strengths) strengths.innerHTML = data.strengths.map((item) => `<li>${esc(item)}</li>`).join("");
+    const tips = document.getElementById("example-tips");
+    if (tips) {
+      tips.innerHTML = data.tips.map((item) => `<li><strong>${esc(item.title)}</strong><span class="example-quote">${esc(item.quote)}</span></li>`).join("");
+    }
+    const progressTitle = document.getElementById("example-progress-title");
+    if (progressTitle) {
+      const first = data.lessons[0].toFixed(1);
+      const last = data.lessons[data.lessons.length - 1].toFixed(1);
+      progressTitle.textContent = lang === "en"
+        ? `From ${first} to ${last} in four lessons`
+        : lang === "kk"
+          ? `Төрт сабақта ${first}-тен ${last}-ке`
+          : `От ${first} до ${last} за четыре урока`;
+    }
+    const delta = document.getElementById("example-delta");
+    if (delta) delta.textContent = data.delta;
+    const deltaNote = document.getElementById("example-delta-note");
+    if (deltaNote) deltaNote.textContent = data.deltaNote;
+    const talkLabel = document.getElementById("example-talk-label");
+    const talkFrom = document.getElementById("example-talk-from");
+    const talkTo = document.getElementById("example-talk-to");
+    if (talkLabel) talkLabel.textContent = data.talkLabel;
+    if (talkFrom) talkFrom.textContent = `${data.talkFrom}%`;
+    if (talkTo) talkTo.textContent = `${data.talkTo}%`;
+    const fromBar = document.getElementById("example-talk-from-bar");
+    const toBar = document.getElementById("example-talk-to-bar");
+    if (fromBar) fromBar.style.setProperty("--value", `${data.talkFrom}%`);
+    if (toBar) toBar.style.setProperty("--value", `${data.talkTo}%`);
+    const skills = document.getElementById("example-skills");
+    if (skills) skills.innerHTML = data.skills.map((item) => `<li>${esc(item)}</li>`).join("");
+    const svg = document.getElementById("example-chart");
+    if (svg) {
+      const geo = chartGeometry(data.lessons);
+      const grid = svg.querySelector(".example-gridlines");
+      const line = svg.querySelector(".example-line");
+      const area = svg.querySelector(".example-area");
+      const dots = svg.querySelector(".example-dots");
+      const labels = svg.querySelector(".example-xlabels");
+      const chartLabel = document.getElementById("example-chart-label");
+      if (chartLabel) chartLabel.textContent = pack.exampleChartLabel || "";
+      if (grid) {
+        const y5 = geo.padTop;
+        const y4 = geo.padTop + (geo.height - geo.padTop - geo.padBottom) / 2;
+        const y3 = geo.height - geo.padBottom;
+        grid.innerHTML = [y5, y4, y3].map((y) => `<line class="gridline" x1="20" x2="300" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" />`).join("");
+      }
+      if (line) {
+        line.setAttribute("d", geo.line);
+        try {
+          const length = line.getTotalLength();
+          line.style.strokeDasharray = String(length);
+          line.style.strokeDashoffset = animate ? String(length) : "0";
+        } catch {
+          line.style.strokeDasharray = "none";
+          line.style.strokeDashoffset = "0";
+        }
+      }
+      if (area) area.setAttribute("d", geo.area);
+      if (dots) {
+        dots.innerHTML = geo.pts.map((pt, i) => (
+          `<g class="example-dot-wrap" style="animation-delay:${0.15 + i * 0.12}s">
+            <circle class="example-dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="5" style="animation-delay:${0.15 + i * 0.12}s"></circle>
+            <text class="score-label" x="${pt.x.toFixed(1)}" y="${(pt.y - 10).toFixed(1)}" text-anchor="middle">${pt.score.toFixed(1)}</text>
+          </g>`
+        )).join("");
+      }
+      if (labels) {
+        labels.innerHTML = geo.pts.map((pt, i) => (
+          `<text class="xlabel" x="${pt.x.toFixed(1)}" y="152" text-anchor="middle">${esc(pack.exampleLesson)} ${i + 1}</text>`
+        )).join("");
+      }
+    }
+    document.querySelectorAll("[data-example-tab]").forEach((btn) => {
+      const on = btn.getAttribute("data-example-tab") === exampleTab;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-selected", String(on));
+    });
+    if (animate) {
+      root.classList.remove("example-showcase-ready");
+      void root.offsetWidth;
+      requestAnimationFrame(() => root.classList.add("example-showcase-ready"));
+    } else if (root.classList.contains("is-in-view") || reduce) {
+      root.classList.add("example-showcase-ready");
+    }
+  }
+
+  function bindExample() {
+    const root = document.getElementById("example-showcase");
+    if (!root) return;
+    document.querySelectorAll("[data-example-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = btn.getAttribute("data-example-tab");
+        if (!next || next === exampleTab) return;
+        exampleTab = next;
+        root.classList.add("is-switching");
+        window.setTimeout(() => {
+          renderExample(true);
+          root.classList.remove("is-switching");
+        }, 140);
+      });
+    });
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        root.classList.add("is-in-view");
+        renderExample(true);
+        io.disconnect();
+      });
+    }, { threshold: 0.28 });
+    if (reduce) {
+      root.classList.add("is-in-view");
+      renderExample(false);
+    } else {
+      io.observe(root);
+    }
   }
 
   applyLang(lang);
+  bindExample();
 
   document.querySelectorAll("[data-set-lang]").forEach((btn) => {
     btn.addEventListener("click", () => applyLang(btn.getAttribute("data-set-lang")));
@@ -319,7 +786,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 
   const bar = document.getElementById("scroll-bar");
-  const sectionIds = ["about", "problems", "how", "contacts"];
+  const sectionIds = ["about", "audience", "problems", "how", "example", "contacts"];
   function onScroll() {
     const doc = document.documentElement;
     const max = doc.scrollHeight - doc.clientHeight;

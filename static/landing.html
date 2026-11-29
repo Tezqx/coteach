@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500;1,6..72,600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/landing.css?v=20261129-onboarding1" />
+  <link rel="stylesheet" href="/static/landing.css?v=20261129-example1" />
 </head>
 <body>
   <div class="scroll-progress" aria-hidden="true"><span id="scroll-bar"></span></div>
@@ -32,6 +32,7 @@
       <a href="#audience" data-i18n="navAudience">Для кого</a>
       <a href="#problems" data-i18n="navProblems">Проблемы</a>
       <a href="#how" data-i18n="navHow">Как работает</a>
+      <a href="#example" data-i18n="navExample">Пример</a>
       <a href="#contacts" data-i18n="navContacts">Контакты</a>
     </nav>
     <div class="nav-end">
@@ -62,7 +63,7 @@
         <div class="hero-glow" aria-hidden="true"></div>
         <div class="hero-tilt" id="hero-tilt">
           <div class="hero-stage">
-            <img src="/static/brand/chalkboard-hero.webp?v=20261129-onboarding1" width="788" height="800" alt="Объёмная учительская доска с надписью CoTeach, написанной мелом" data-i18n-alt="heroImageAlt" />
+            <img src="/static/brand/chalkboard-hero.webp?v=20261129-example1" width="788" height="800" alt="Объёмная учительская доска с надписью CoTeach, написанной мелом" data-i18n-alt="heroImageAlt" />
           </div>
         </div>
       </div>
@@ -269,6 +270,82 @@
       </ol>
     </section>
 
+    <section class="section example" id="example">
+      <div class="section-head reveal">
+        <p class="eyebrow" data-i18n="exampleEyebrow">Живой пример</p>
+        <h2 data-i18n="exampleTitle">Пример разбора урока и прогресса</h2>
+        <p class="section-dek" data-i18n="exampleDek">Так выглядит обратная связь CoTeach: конкретный разбор занятия и видимый рост за несколько недель. Это иллюстрация, а не данные реального учителя.</p>
+        <span class="example-badge" data-i18n="exampleBadge">Демо-пример</span>
+      </div>
+      <div class="example-tabs reveal" role="tablist" aria-label="Примеры по формату обучения" data-i18n-aria="exampleTabsLabel">
+        <button type="button" role="tab" id="example-tab-school" class="example-tab is-active" data-example-tab="school" aria-selected="true" aria-controls="example-showcase" data-i18n="exampleTabSchool">Школа</button>
+        <button type="button" role="tab" id="example-tab-university" class="example-tab" data-example-tab="university" aria-selected="false" aria-controls="example-showcase" data-i18n="exampleTabUniversity">Университет</button>
+        <button type="button" role="tab" id="example-tab-online_courses" class="example-tab" data-example-tab="online_courses" aria-selected="false" aria-controls="example-showcase" data-i18n="exampleTabOnline">Онлайн-курс</button>
+      </div>
+      <div class="example-grid" id="example-showcase">
+        <article class="example-card example-review reveal" aria-labelledby="example-review-title">
+          <div class="example-card-head">
+            <div>
+              <p class="preview-kicker" data-i18n="exampleReviewKicker">Пример разбора урока</p>
+              <h3 id="example-review-title">Алгебра, 8 класс · Линейные функции</h3>
+              <p class="example-meta"><span id="example-type">План урока</span></p>
+            </div>
+            <div class="example-score" aria-label="Общая оценка 4.2 из 5">
+              <strong id="example-score">4.2</strong>
+              <small id="example-score-max">/ 5</small>
+            </div>
+          </div>
+          <ul class="example-rubric" id="example-rubric"></ul>
+          <div class="example-block">
+            <h4 data-i18n="exampleStrengths">Сильные стороны</h4>
+            <ul class="example-list" id="example-strengths"></ul>
+          </div>
+          <div class="example-block">
+            <h4 data-i18n="exampleTips">Точки роста и шаг на следующий урок</h4>
+            <ol class="example-tips" id="example-tips"></ol>
+          </div>
+        </article>
+        <article class="example-card example-progress reveal delay-1" aria-labelledby="example-progress-title">
+          <p class="preview-kicker" data-i18n="exampleProgressKicker">Пример прогресса за 4 недели</p>
+          <div class="example-progress-head">
+            <h3 id="example-progress-title">От 3.4 до 4.6 за четыре урока</h3>
+            <span class="example-delta" id="example-delta">+1.2</span>
+          </div>
+          <p class="example-delta-note" id="example-delta-note" data-i18n="exampleDeltaNote">+1.2 балла к средней оценке</p>
+          <div class="example-chart-wrap">
+            <svg id="example-chart" class="example-chart" viewBox="0 0 320 160" role="img" aria-labelledby="example-chart-label">
+              <title id="example-chart-label">Рост оценки за четыре урока</title>
+              <defs>
+                <linearGradient id="example-area" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0B6E4F" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#0B6E4F" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <g class="example-gridlines" aria-hidden="true"></g>
+              <path class="example-area" d="" fill="url(#example-area)"></path>
+              <path class="example-line" d="" fill="none" stroke="#0B6E4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path>
+              <g class="example-dots"></g>
+              <g class="example-xlabels"></g>
+            </svg>
+          </div>
+          <div class="example-talk">
+            <div class="example-talk-copy">
+              <span class="example-talk-label" id="example-talk-label">Речь учеников</span>
+              <strong><span id="example-talk-from">19%</span> <span class="example-arrow" aria-hidden="true">→</span> <span id="example-talk-to">34%</span></strong>
+            </div>
+            <div class="example-talk-bars" aria-hidden="true">
+              <span class="example-talk-bar is-from"><i id="example-talk-from-bar"></i></span>
+              <span class="example-talk-bar is-to"><i id="example-talk-to-bar"></i></span>
+            </div>
+          </div>
+          <div class="example-block">
+            <h4 data-i18n="exampleSkills">Освоенные фокусы</h4>
+            <ul class="example-skills" id="example-skills"></ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="section contacts" id="contacts">
       <div class="cta-banner reveal">
         <div>
@@ -310,6 +387,6 @@
     <a href="https://github.com/Tezqx/coteach" rel="noopener noreferrer" target="_blank">GitHub</a>
   </footer>
 
-  <script src="/static/landing.js?v=20261129-onboarding1"></script>
+  <script src="/static/landing.js?v=20261129-example1"></script>
 </body>
 </html>
