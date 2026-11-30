@@ -197,7 +197,7 @@ We write a one-sentence rule of thumb. Homework: describe a structure for your c
 Цель: к концу занятия участник напишет короткий скрипт, который перебирает список и печатает результат, и сможет объяснить, чем список отличается от одной переменной.
 Удержание внимания: чат, опросы, общий редактор кода, паузы на практику 3–4 минуты.
 
-1. Подключение и лёд (7 мин).
+1. Подключение и разминка (7 мин).
 Приветствие, правила чата («вопрос — в чат с префиксом ?»). Опрос: «Писали ли уже цикл?» Да / пробовал / нет. Показываю итоговый мини-проект вебинара: список покупок и сумма.
 
 2. Переменные и типы (12 мин).
@@ -216,7 +216,7 @@ We write a one-sentence rule of thumb. Homework: describe a structure for your c
 Мақсат: сабақ соңында қатысушы тізімді аралап, нәтижені басып шығаратын қысқа скрипт жазады және тізімнің бір айнымалыдан айырмасын түсіндіре алады.
 Назарды ұстау: чат, сауалнама, ортақ код редакторы, 3–4 минуттық практика үзілістері.
 
-1. Қосылу және кіріспе (7 мин).
+1. Қосылу және жылыну (7 мин).
 Сәлемдесу, чат ережелері («сұрақ — ? префиксімен»). Сауалнама: «Цикл жаздыңыз ба?» Иә / байқадым / жоқ. Вебинардың қорытынды мини-жобасын көрсетемін: сатып алу тізімі және қосынды.
 
 2. Айнымалылар мен типтер (12 мин).
@@ -235,7 +235,7 @@ Topic: variables, types, and the for-loop through simple tasks.
 Aim: by the end, a participant can write a short script that walks a list and prints a result, and can explain how a list differs from a single variable.
 Attention: chat, polls, a shared code editor, and 3–4 minute practice pauses.
 
-1. Arrival and icebreaker (7 min).
+1. Arrival and warm-up (7 min).
 Welcome and chat rules (“questions start with ?”). Poll: “Have you already written a loop?” Yes / tried / not yet. I show the webinar’s mini-project: a shopping list and a total.
 
 2. Variables and types (12 min).

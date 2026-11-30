@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
+import time
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Callable, TypeVar
 
@@ -24,8 +27,22 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 MAX_MATERIAL_CHARS = 18000
 MAX_OUTPUT_TOKENS = 16384
 # gemini-2.5-flash is retired for new AI Studio keys (404). gemini-3.5-flash
-# is a current Flash model that works with the OpenAI-compatible endpoint.
+# is a current Flash model that works with the official Gemini API. When it is
+# overloaded (503 / high demand), we fall back to models that were verified to
+# answer: gemini-3-flash-preview, then gemini-3.5-flash-lite. gemini-3.8-flash
+# is not in the default chain (it timed out under the same load check).
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash"
+DEFAULT_GEMINI_FALLBACK_MODELS = (
+    "gemini-3-flash-preview",
+    "gemini-3.5-flash-lite",
+)
+# Two attempts on the current model, then the next one. 503s fail quickly, so
+# worst-case wait stays well under ~90s on Render (unlike 4 stacked retries).
+GEMINI_ATTEMPTS_PER_MODEL = 2
+GEMINI_RETRY_BACKOFF_SECONDS = 2
+
+logger = logging.getLogger(__name__)
+_last_gemini_model: ContextVar[str | None] = ContextVar("coteach_last_gemini_model", default=None)
 
 LANGUAGE_NAMES = {"kk": "Kazakh", "ru": "Russian", "en": "English"}
 
@@ -45,12 +62,40 @@ def is_demo_mode() -> bool:
 
 
 def model_name() -> str:
-    explicit = (os.getenv("LLM_MODEL") or "").strip()
+    # LLM_MODEL is the historical env var (already set on Render). GEMINI_MODEL
+    # is an alias so either name works.
+    explicit = (os.getenv("LLM_MODEL") or os.getenv("GEMINI_MODEL") or "").strip()
     if explicit:
         return explicit
     if provider_name() == "openai":
         return (os.getenv("OPENAI_MODEL") or "gpt-4o-mini").strip() or "gpt-4o-mini"
     return DEFAULT_GEMINI_MODEL
+
+
+def last_model_used() -> str | None:
+    """The Gemini model that last returned a successful response in this task."""
+    return _last_gemini_model.get()
+
+
+def gemini_model_chain(primary: str | None = None) -> list[str]:
+    """Primary model first, then unique fallbacks.
+
+    If GEMINI_FALLBACK_MODELS is unset, use DEFAULT_GEMINI_FALLBACK_MODELS.
+    If it is set (including empty), use that comma-separated list as-is so
+    fallbacks can be overridden or disabled in Render.
+    """
+    head = (primary or model_name()).strip() or DEFAULT_GEMINI_MODEL
+    raw = os.getenv("GEMINI_FALLBACK_MODELS")
+    if raw is None:
+        fallbacks = list(DEFAULT_GEMINI_FALLBACK_MODELS)
+    else:
+        fallbacks = [item.strip() for item in raw.split(",") if item.strip()]
+    chain: list[str] = []
+    preferred = _last_gemini_model.get()
+    for name in (preferred, head, *fallbacks):
+        if name and name not in chain:
+            chain.append(name)
+    return chain
 
 
 def config_public() -> dict[str, Any]:
@@ -99,7 +144,11 @@ def analyze_material(
         growth_goal=growth_goal,
     )
     feedback = complete_validated(messages, _parse_feedback, response_schema=FEEDBACK_RESPONSE_SCHEMA)
-    return localize_labels(feedback, language)
+    feedback = localize_labels(feedback, language)
+    used = last_model_used()
+    if used:
+        feedback.model_used = used
+    return feedback
 
 
 PARSE_ERROR_MESSAGES = {
@@ -362,76 +411,69 @@ def _complete_gemini(
     from google.genai import types
 
     system, contents = _gemini_contents(messages)
-    config_kwargs: dict[str, Any] = {
-        "temperature": 0.3,
-        "max_output_tokens": MAX_OUTPUT_TOKENS,
-        "system_instruction": system or None,
-    }
-    thinking = _gemini_thinking_config(model_name(), types)
-    if thinking is not None:
-        config_kwargs["thinking_config"] = thinking
-    if use_json_format:
-        config_kwargs["response_mime_type"] = "application/json"
-        if response_schema is not None:
-            config_kwargs["response_schema"] = response_schema
-
     client = genai.Client(
         api_key=api_key(),
         http_options=types.HttpOptions(timeout=180_000),
     )
-    last_error: Exception | None = None
-    dropped_schema = False
-    dropped_thinking = False
-    for attempt in range(4):
-        try:
-            response = client.models.generate_content(
-                model=model_name(),
-                contents=contents,
-                config=types.GenerateContentConfig(**config_kwargs),
-            )
-            last_error = None
-            break
-        except Exception as exc:
-            last_error = exc
-            if (
-                use_json_format
-                and not dropped_schema
-                and "response_schema" in config_kwargs
-                and _is_format_unsupported(exc)
-            ):
-                config_kwargs.pop("response_schema", None)
-                dropped_schema = True
-                continue
-            if (
-                not dropped_thinking
-                and "thinking_config" in config_kwargs
-                and _is_format_unsupported(exc)
-            ):
-                config_kwargs.pop("thinking_config", None)
-                dropped_thinking = True
-                continue
-            if use_json_format and _is_format_unsupported(exc):
-                return _complete_gemini(
-                    messages, use_json_format=False, response_schema=None
-                )
-            if _is_transient(exc) and attempt < 3:
-                import time as _time
-                _time.sleep(2 * (attempt + 1))
-                continue
-            raise RuntimeError(_friendly_llm_error(exc)) from exc
-    else:
-        response = None
-    if last_error is not None or response is None:
-        raise RuntimeError(_friendly_llm_error(last_error or RuntimeError("Empty response")))
 
-    text = ""
-    try:
-        text = (response.text or "").strip()
-    except Exception:
+    def call(model: str) -> tuple[str, bool]:
+        config_kwargs: dict[str, Any] = {
+            "temperature": 0.3,
+            "max_output_tokens": MAX_OUTPUT_TOKENS,
+            "system_instruction": system or None,
+        }
+        thinking = _gemini_thinking_config(model, types)
+        if thinking is not None:
+            config_kwargs["thinking_config"] = thinking
+        json_mode = use_json_format
+        if json_mode:
+            config_kwargs["response_mime_type"] = "application/json"
+            if response_schema is not None:
+                config_kwargs["response_schema"] = response_schema
+        dropped_schema = False
+        dropped_thinking = False
+        while True:
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=contents,
+                    config=types.GenerateContentConfig(**config_kwargs),
+                )
+                break
+            except Exception as exc:
+                if (
+                    json_mode
+                    and not dropped_schema
+                    and "response_schema" in config_kwargs
+                    and _is_format_unsupported(exc)
+                ):
+                    config_kwargs.pop("response_schema", None)
+                    dropped_schema = True
+                    continue
+                if (
+                    not dropped_thinking
+                    and "thinking_config" in config_kwargs
+                    and _is_format_unsupported(exc)
+                ):
+                    config_kwargs.pop("thinking_config", None)
+                    dropped_thinking = True
+                    continue
+                if json_mode and _is_format_unsupported(exc):
+                    json_mode = False
+                    config_kwargs.pop("response_mime_type", None)
+                    config_kwargs.pop("response_schema", None)
+                    continue
+                raise
         text = ""
-    if not text:
-        raise ValueError("Model returned an empty response.")
-    return text, _gemini_truncated(response)
+        try:
+            text = (response.text or "").strip()
+        except Exception:
+            text = ""
+        if not text:
+            raise ValueError("Model returned an empty response.")
+        return text, _gemini_truncated(response)
+
+    return run_with_gemini_fallback(call)
 
 
 def _gemini_contents(messages: list[dict[str, str]]) -> tuple[str, list[dict[str, Any]]]:
@@ -472,7 +514,7 @@ def _gemini_truncated(response: Any) -> bool:
 
 def _friendly_llm_error(exc: Exception) -> str:
     """Surface a safe, key-free message from a provider error."""
-    status = getattr(exc, "status_code", None)
+    status = _http_status(exc)
     body = ""
     response = getattr(exc, "response", None)
     if response is not None:
@@ -507,9 +549,140 @@ def _friendly_llm_error(exc: Exception) -> str:
     return (prefix + message).strip()[:800]
 
 
+def run_with_gemini_fallback(
+    fn: Callable[[str], T],
+    *,
+    models: list[str] | None = None,
+) -> T:
+    """Call `fn(model)` walking the Gemini model chain.
+
+    Policy:
+    - Transient errors (503/500/502/504, high demand, per-minute 429, timeouts):
+      retry the same model once (2 attempts, short backoff), then the next model.
+    - 404 / model not found / no longer available: skip immediately to the next
+      model (no retry).
+    - Daily quota (429 + per-day language): stop the chain. The same API key is
+      likely exhausted project-wide, so walking every fallback would only delay
+      the friendly quota message and can burn leftover per-model budget.
+    - Auth errors (invalid key, 401, non-HTML 403): no retry and no fallback.
+    - Other errors: raise immediately without walking the chain.
+    Friendly user-facing errors are raised only after the policy above finishes.
+    """
+    chain = models or gemini_model_chain()
+    last_error: Exception | None = None
+    for model in chain:
+        for attempt in range(GEMINI_ATTEMPTS_PER_MODEL):
+            try:
+                result = fn(model)
+            except Exception as exc:
+                last_error = exc
+                if _is_auth_error(exc) or _is_daily_quota(exc):
+                    logger.warning(
+                        "Gemini model %s failed with a non-fallback error (%s)",
+                        model,
+                        _error_label(exc),
+                    )
+                    raise RuntimeError(_friendly_llm_error(exc)) from exc
+                if _is_model_missing(exc):
+                    logger.warning("Gemini model %s is unavailable; trying the next model", model)
+                    break
+                if _is_transient(exc) and attempt < GEMINI_ATTEMPTS_PER_MODEL - 1:
+                    logger.warning(
+                        "Gemini model %s transient error (%s); retrying",
+                        model,
+                        _error_label(exc),
+                    )
+                    _sleep(GEMINI_RETRY_BACKOFF_SECONDS * (attempt + 1))
+                    continue
+                if _is_transient(exc):
+                    logger.warning(
+                        "Gemini model %s still failing (%s); trying the next model",
+                        model,
+                        _error_label(exc),
+                    )
+                    break
+                raise RuntimeError(_friendly_llm_error(exc)) from exc
+            else:
+                _last_gemini_model.set(model)
+                logger.info("Gemini request succeeded with model=%s", model)
+                return result
+    raise RuntimeError(_friendly_llm_error(last_error or RuntimeError("Empty response")))
+
+
+def _sleep(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def _error_label(exc: Exception) -> str:
+    status = _http_status(exc)
+    kind = "quota" if _is_daily_quota(exc) else (
+        "auth" if _is_auth_error(exc) else (
+            "missing" if _is_model_missing(exc) else (
+                "transient" if _is_transient(exc) else "error"
+            )
+        )
+    )
+    return f"{kind}/{status or 'n/a'}"
+
+
+def _http_status(exc: Exception) -> int | None:
+    for value in (
+        getattr(exc, "status_code", None),
+        getattr(exc, "code", None),
+        getattr(getattr(exc, "response", None), "status_code", None),
+        getattr(getattr(exc, "response", None), "status", None),
+    ):
+        if value is None or isinstance(value, bool):
+            continue
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
 def _is_daily_quota(exc: Exception) -> bool:
     text = (_response_text(exc) or str(exc)).lower()
-    return getattr(exc, "status_code", None) == 429 and ("per day" in text or "perday" in text)
+    return _http_status(exc) == 429 and ("per day" in text or "perday" in text)
+
+
+def _is_auth_error(exc: Exception) -> bool:
+    if _is_html_error(exc) and _http_status(exc) == 403:
+        return False  # Google's edge HTML 403 is treated as transient.
+    status = _http_status(exc)
+    text = (_response_text(exc) or str(exc)).lower()
+    if status in {401, 403}:
+        return True
+    tokens = (
+        "api key not valid",
+        "invalid api key",
+        "invalid_api_key",
+        "api_key_invalid",
+        "unauthorized",
+        "permission denied",
+        "provided api key",
+    )
+    return any(token in text for token in tokens)
+
+
+def _is_model_missing(exc: Exception) -> bool:
+    status = _http_status(exc)
+    text = (_response_text(exc) or str(exc)).lower()
+    if status == 404:
+        return True
+    tokens = (
+        "model not found",
+        "is not found",
+        "not found for api",
+        "no longer available",
+        "is not available",
+        "not supported for generatecontent",
+        "not supported for use",
+    )
+    if not any(token in text for token in tokens):
+        return False
+    # Keep format/config errors on the same model; they are not a missing model.
+    return not _is_format_unsupported(exc)
 
 
 def _response_text(exc: Exception) -> str:
@@ -526,15 +699,18 @@ def _is_html_error(exc: Exception) -> bool:
 
 
 def _is_transient(exc: Exception) -> bool:
-    status = getattr(exc, "status_code", None)
-    if _is_daily_quota(exc):
-        return False  # retrying cannot help until the quota resets
+    if _is_daily_quota(exc) or _is_auth_error(exc) or _is_model_missing(exc):
+        return False
+    status = _http_status(exc)
     if status in {429, 500, 502, 503, 504}:
         return True
     # Google's edge occasionally answers with an HTML 403 page; a retry succeeds.
     if status == 403 and _is_html_error(exc):
         return True
-    msg = str(exc).lower()
+    msg = (_response_text(exc) or str(exc)).lower()
+    timeout_tokens = ("timeout", "timed out", "deadline exceeded", "deadline_exceeded")
+    if any(token in msg for token in timeout_tokens) or isinstance(exc, TimeoutError):
+        return True
     return "high demand" in msg or "unavailable" in msg or "try again later" in msg or "429" in msg
 
 

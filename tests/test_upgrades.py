@@ -78,11 +78,16 @@ class SampleLessonTests(unittest.TestCase):
         self.assertEqual(items[1]["material_type"], "lecture")
         self.assertEqual(items[2]["grade"], "beginner")
         self.assertEqual(items[2]["material_type"], "webinar")
+        self.assertIn("Подключение и разминка (7 мин)", items[2]["text"])
+        self.assertNotIn("и лёд", items[2]["text"])
         kk = self.client.get("/api/samples?language=kk").json()["samples"]
         self.assertIn("Сызықтық", kk[0]["title"])
         self.assertTrue(any(letter in kk[0]["text"] for letter in "әіңғүұқөһ"))
+        self.assertIn("Қосылу және жылыну (7 мин)", kk[2]["text"])
         en = self.client.get("/api/samples?language=en").json()["samples"]
         self.assertIn("Linear functions", en[0]["title"])
+        self.assertIn("Arrival and warm-up (7 min)", en[2]["text"])
+        self.assertNotIn("icebreaker", en[2]["text"])
         self.assertEqual(len(samples.SAMPLES), 3)
 
 

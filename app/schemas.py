@@ -128,6 +128,7 @@ class Feedback(BaseModel):
     development_plan: DevelopmentPlan
     progress_note: str
     audio_analysis: dict | None = None
+    model_used: str | None = None
 
     @model_validator(mode="after")
     def all_criteria_present(self) -> "Feedback":

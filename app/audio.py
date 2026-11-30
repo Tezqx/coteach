@@ -139,8 +139,7 @@ def observe_audio(data: bytes, filename: str, mime: str, duration: float, langua
         raise ValueError("audio_key_required")
     if coach.provider_name() == "openai":
         return _observe_openai(data, filename, duration, language)
-    model = os.getenv("AUDIO_MODEL") or coach.model_name()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{quote(model, safe='')}:generateContent"
+    primary = (os.getenv("AUDIO_MODEL") or "").strip() or coach.model_name()
     payload = {
         "contents": [{"role": "user", "parts": [
             {"text": _prompt(language, duration)},
@@ -148,14 +147,23 @@ def observe_audio(data: bytes, filename: str, mime: str, duration: float, langua
         ]}],
         "generationConfig": {"responseMimeType": "application/json", "maxOutputTokens": 65536},
     }
-    with httpx.Client(timeout=240) as client:
-        response = client.post(url, headers={"x-goog-api-key": coach.api_key()}, json=payload)
-        response.raise_for_status()
-    candidates = response.json().get("candidates") or []
-    if not candidates or candidates[0].get("finishReason") != "STOP":
-        raise ValueError("Audio provider did not return a complete transcript")
-    text = "".join(p.get("text", "") for p in candidates[0].get("content", {}).get("parts", []) if not p.get("thought"))
-    return Observation.model_validate_json(coach.extract_json_object(text))
+
+    def call(model: str) -> Observation:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{quote(model, safe='')}:generateContent"
+        with httpx.Client(timeout=240) as client:
+            response = client.post(url, headers={"x-goog-api-key": coach.api_key()}, json=payload)
+            response.raise_for_status()
+        candidates = response.json().get("candidates") or []
+        if not candidates or candidates[0].get("finishReason") != "STOP":
+            raise ValueError("Audio provider did not return a complete transcript")
+        text = "".join(
+            p.get("text", "")
+            for p in candidates[0].get("content", {}).get("parts", [])
+            if not p.get("thought")
+        )
+        return Observation.model_validate_json(coach.extract_json_object(text))
+
+    return coach.run_with_gemini_fallback(call, models=coach.gemini_model_chain(primary=primary))
 
 
 def _observe_openai(data: bytes, filename: str, duration: float, language: str) -> Observation:

@@ -178,7 +178,8 @@ On Debian/Ubuntu, a virtual environment is required (`pip` will refuse a system-
 | Variable | Meaning |
 | --- | --- |
 | `LLM_PROVIDER` | `gemini` (default) or `openai` |
-| `LLM_MODEL` | Defaults to `gemini-3.5-flash` (Gemini) or `gpt-4o-mini` (OpenAI). New Google AI Studio keys no longer serve `gemini-2.5-flash`; set `LLM_MODEL` if you want another current Flash model (for example `gemini-3.8-flash`). |
+| `LLM_MODEL` / `GEMINI_MODEL` | Defaults to `gemini-3.5-flash` (Gemini) or `gpt-4o-mini` (OpenAI). `LLM_MODEL` is the historical name and wins if both are set. New Google AI Studio keys no longer serve `gemini-2.5-flash`. |
+| `GEMINI_FALLBACK_MODELS` | Optional comma-separated Gemini fallbacks when the primary model is overloaded (503), missing (404), or temporarily unavailable. Default: `gemini-3-flash-preview,gemini-3.5-flash-lite`. Set the variable empty to disable fallbacks. |
 | `GEMINI_API_KEY` | Required for live Gemini requests. Get a key at https://aistudio.google.com/apikey |
 | `OPENAI_API_KEY` | Required only if `LLM_PROVIDER=openai` |
 | `OPENAI_MODEL` | Optional fallback model name when using OpenAI and `LLM_MODEL` is unset |
