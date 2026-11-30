@@ -135,6 +135,29 @@ CoTeach is a minimal AI professional growth coach for teachers in Kazakhstan —
 - **Проверочный урок (синтетический):** [`samples/test_lesson_7_linear_function.pptx`](samples/test_lesson_7_linear_function.pptx), текстовая версия — [`.txt`](samples/test_lesson_7_linear_function.txt).
 - **Веб-версия (дополнительно):** https://coteach-84g6.onrender.com — стартовая страница; рабочий кабинет учителя открывается на https://coteach-84g6.onrender.com/app. Бесплатный Render, первая загрузка занимает около 50 с.
 
+## Improved presentation (.pptx)
+
+When a review is made from an uploaded `.pptx`, CoTeach keeps the original deck
+(table `lesson_files`, BLOB/BYTEA, owner-checked, 20 MB limit). Under the review the
+teacher can press **«Сделать презентацию с улучшениями»**:
+
+1. `POST /api/lessons/{id}/improve-pptx/plan` — one LLM call (JSON mode + response
+   schema, existing Gemini fallback chain) turns the slide text and the coach's own
+   review into at most 8 explained edits (`rewrite_text`, `trim_text`,
+   `add_slide_after`, `add_speaker_notes`), each with the criterion and a short «why».
+   The plan is saved in `pptx_plans`, so re-downloading never calls the LLM again
+   (`regenerate: true` asks for a new plan, max 5 per lesson). Demo mode builds a
+   deterministic plan from the real deck.
+2. The teacher ticks the edits to keep (trims are opt-in) and
+   `POST /api/lessons/{id}/improve-pptx/apply` applies them with python-pptx to a copy
+   (no LLM): only title/body text frames change, first-run formatting is kept, new
+   slides use the deck's own title+content layout, edited/new slides get a small green
+   «CoTeach» tag, speaker notes are appended with `CoTeach:` hints, and an optional final
+   «Что изменено и почему» slide lists every change. Pictures, charts, tables,
+   SmartArt, groups and animations are never touched.
+3. Old reviews without a stored file ask to re-upload the `.pptx`
+   (`POST /api/lessons/{id}/improve-pptx/file`); other materials show a "PPTX only" hint.
+
 ## Features
 
 - Single-page app (FastAPI + HTML/JS, no build step) with a full UI in `kk` / `ru` / `en`

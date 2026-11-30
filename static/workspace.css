@@ -545,3 +545,24 @@ input[readonly] { background: #f5f7f1; color: #5e7066; }
 .next-attempt { margin-top: 10px; font-size: 13px; color: var(--muted); }
 .activity-heading { font-size: 14px; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
 @media (max-width: 720px) { .scope-cols { grid-template-columns: 1fr; } }
+
+/* Improved presentation (.pptx) */
+.improve-pptx { margin: 4px 0 18px; padding: 16px; border: 1px solid rgba(11, 110, 79, 0.22); border-radius: 16px; background: #FBFDFB; }
+.improve-hint { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+.improve-hint svg { width: 16px; }
+.improve-learn { display: flex; gap: 8px; align-items: flex-start; background: #ECFDF5; color: #065F46; border-radius: 12px; padding: 10px 12px; font-weight: 600; margin: 14px 0; }
+.improve-learn svg { width: 18px; flex-shrink: 0; margin-top: 2px; }
+.improve-group { margin: 0 0 14px; }
+.improve-group h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+.improve-edit { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-bottom: 8px; cursor: pointer; }
+.improve-edit input { width: 18px; height: 18px; margin-top: 2px; accent-color: #16A34A; }
+.improve-edit-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.criterion-badge { font-size: 11px; font-weight: 700; color: #065F46; background: #D1FAE5; border-radius: 999px; padding: 2px 9px; }
+.improve-preview { margin-top: 8px; padding: 8px 10px; border-left: 3px solid #16A34A; background: #F8FAF9; font-size: 13px; }
+.improve-preview ul { margin: 4px 0 0; padding-left: 18px; }
+.improve-notes, .improve-why { margin: 6px 0 0; font-size: 13px; }
+.improve-notes span, .improve-why span { font-weight: 700; color: #065F46; }
+.improve-summary { background: #F8FAF9; }
+.improve-tagnote { font-size: 12px; }
+.improve-after { background: #FEF9C3; border-radius: 12px; padding: 10px 12px; font-weight: 600; }
+.improve-reupload { margin-top: 12px; display: grid; gap: 8px; justify-items: start; }

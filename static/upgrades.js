@@ -276,6 +276,7 @@ function mountLessonTools(result) {
     const input = document.getElementById("lesson-chat-input");
     sendLessonChat(id, (input && input.value) || "");
   });
+  if (typeof mountImprovePptx === "function") mountImprovePptx(result, tools);
   loadLessonChat(id);
   if (typeof refreshIcons === "function") refreshIcons();
 }

@@ -234,6 +234,8 @@ def init_db() -> None:
         from . import lesson_chat
         lesson_chat.ensure_lesson_chat_table(conn)
         ensure_analysis_columns(conn)
+        from . import pptx_improve
+        pptx_improve.ensure_tables(conn)
 
 
 # ---------------------------------------------------------------------------

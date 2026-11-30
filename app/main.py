@@ -20,6 +20,7 @@ from . import coach, db, program as growth
 from . import audio
 from . import accounts, account_routes, compare as lesson_compare, exports, lesson_chat, samples
 from . import profile as teacher_profile
+from . import pptx_improve
 from . import rubric as rubric_defs
 from .extract import ExtractionError, extract_text
 from .schemas import LanguageCode, RUBRIC_CRITERIA, AnalyzeRequest, ProgramStartRequest
@@ -28,6 +29,17 @@ from .schemas import LanguageCode, RUBRIC_CRITERIA, AnalyzeRequest, ProgramStart
 class CompareRequest(BaseModel):
     before_id: int
     after_id: int
+    language: LanguageCode = "ru"
+
+
+class ImprovePlanRequest(BaseModel):
+    language: LanguageCode = "ru"
+    regenerate: bool = False
+
+
+class ImproveApplyRequest(BaseModel):
+    edit_ids: list[str] = Field(default_factory=list, max_length=20)
+    include_summary: bool = True
     language: LanguageCode = "ru"
 
 
@@ -107,7 +119,7 @@ def rubric_meta() -> dict:
 @app.post("/api/analyze")
 async def analyze(request: Request):
     try:
-        payload, filename = await _parse_analyze_request(request)
+        payload, filename, file_bytes = await _parse_analyze_request(request)
     except ExtractionError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except ValidationError as exc:
@@ -163,6 +175,14 @@ async def analyze(request: Request):
         feedback=feedback,
         source_mode=source_mode,
     )
+    pptx_stored = False
+    if file_bytes and pptx_improve.is_pptx_name(filename):
+        # Keep the original deck for the optional «improved presentation» step.
+        try:
+            pptx_improve.store_file(analysis_id, teacher["id"], filename, file_bytes)
+            pptx_stored = True
+        except pptx_improve.PptxError:
+            pptx_stored = False
     stored = db.get_analysis(analysis_id)
     return {
         "id": analysis_id,
@@ -170,6 +190,7 @@ async def analyze(request: Request):
         "teacher": teacher,
         "material_id": material_id,
         "filename": filename,
+        "pptx_stored": pptx_stored,
         "created_at": stored["created_at"],
         "language": payload.language,
         "subject": payload.subject,
@@ -318,6 +339,121 @@ def post_lesson_chat(lesson_id: int, payload: LessonChatRequest, request: Reques
     return lesson_chat.reply(row, accounts.current(request), payload.content, payload.language)
 
 
+
+# ---------------------------------------------------------------------------
+# Improved presentation (.pptx only)
+# ---------------------------------------------------------------------------
+
+
+def _owned_lesson(request: Request, lesson_id: int) -> dict:
+    accounts.owned_analysis(request, lesson_id)
+    row = db.get_analysis(lesson_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Analysis not found.")
+    return row
+
+
+@app.get("/api/lessons/{lesson_id}/improve-pptx")
+def improve_pptx_status(lesson_id: int, request: Request) -> dict:
+    row = _owned_lesson(request, lesson_id)
+    info = pptx_improve.file_info(lesson_id)
+    is_pptx = pptx_improve.is_pptx_name(row.get("filename")) or info is not None
+    plan = pptx_improve.get_saved_plan(lesson_id, info["sha256"]) if info else None
+    return {
+        "available": is_pptx,
+        "has_file": info is not None,
+        "filename": (info or {}).get("filename") or row.get("filename"),
+        "plan": plan,
+        "max_regenerations": pptx_improve.MAX_REGENERATIONS,
+        "demo_mode": coach.is_demo_mode(),
+    }
+
+
+@app.post("/api/lessons/{lesson_id}/improve-pptx/file")
+async def improve_pptx_upload(lesson_id: int, request: Request) -> dict:
+    row = _owned_lesson(request, lesson_id)
+    if not pptx_improve.is_pptx_name(row.get("filename")):
+        raise HTTPException(status_code=400, detail="pptx_only")
+    async with request.form(max_files=1, max_fields=4) as form:
+        upload = form.get("file")
+        if not hasattr(upload, "read"):
+            raise HTTPException(status_code=400, detail="pptx_not_pptx")
+        name = Path(str(upload.filename or "presentation.pptx").replace("\\", "/")).name
+        data = await upload.read(pptx_improve.MAX_PPTX_BYTES + 1)
+    if not pptx_improve.is_pptx_name(name):
+        raise HTTPException(status_code=400, detail="pptx_not_pptx")
+    try:
+        pptx_improve.store_file(lesson_id, row_teacher_id(lesson_id), name, data)
+        pptx_improve.extract_slides(data)
+    except pptx_improve.PptxError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return {"ok": True, "has_file": True, "filename": name}
+
+
+def row_teacher_id(lesson_id: int) -> int:
+    with db.connect() as conn:
+        found = conn.execute("SELECT teacher_id FROM analyses WHERE id=?", (lesson_id,)).fetchone()
+    return int(dict(found)["teacher_id"])
+
+
+@app.post("/api/lessons/{lesson_id}/improve-pptx/plan")
+async def improve_pptx_plan(lesson_id: int, payload: ImprovePlanRequest, request: Request) -> dict:
+    row = _owned_lesson(request, lesson_id)
+    stored = pptx_improve.get_file(lesson_id)
+    if stored is None:
+        if not pptx_improve.is_pptx_name(row.get("filename")):
+            raise HTTPException(status_code=400, detail="pptx_only")
+        raise HTTPException(status_code=409, detail="pptx_reupload")
+    try:
+        slides = pptx_improve.extract_slides(stored["data"])
+    except pptx_improve.PptxError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    outline = [{"slide_index": s["slide_index"], "title": (s["title"] or s["body"].split("\n")[0])[:120]} for s in slides]
+    saved = pptx_improve.get_saved_plan(lesson_id, stored["sha256"])
+    if saved and not payload.regenerate:
+        return {**saved, "cached": True, "outline": outline, "filename": stored["filename"]}
+    if saved and saved.get("generations", 0) >= pptx_improve.MAX_REGENERATIONS:
+        raise HTTPException(status_code=429, detail="pptx_regen_limit")
+    demo = coach.is_demo_mode()
+    if demo:
+        plan = pptx_improve.demo_plan(slides, row, payload.language)
+    else:
+        try:
+            plan = await run_in_threadpool(pptx_improve.llm_plan, slides, row, payload.language)
+        except Exception as exc:
+            raise _llm_error(exc, payload.language) from exc
+    plan["language"] = payload.language
+    generations = pptx_improve.save_plan(lesson_id, stored["sha256"], plan, demo)
+    return {**plan, "generations": generations, "downloads": 0 if not saved else saved.get("downloads", 0),
+            "is_demo": demo, "cached": False, "outline": outline, "filename": stored["filename"]}
+
+
+@app.post("/api/lessons/{lesson_id}/improve-pptx/apply")
+async def improve_pptx_apply(lesson_id: int, payload: ImproveApplyRequest, request: Request):
+    _owned_lesson(request, lesson_id)
+    stored = pptx_improve.get_file(lesson_id)
+    if stored is None:
+        raise HTTPException(status_code=409, detail="pptx_reupload")
+    plan = pptx_improve.get_saved_plan(lesson_id, stored["sha256"])
+    if plan is None:
+        raise HTTPException(status_code=409, detail="pptx_plan_missing")
+    known = {e["edit_id"] for e in plan.get("edits") or []}
+    selected = [eid for eid in payload.edit_ids if eid in known]
+    if not selected:
+        raise HTTPException(status_code=400, detail="pptx_no_edits")
+    try:
+        data, _applied = await run_in_threadpool(
+            pptx_improve.apply_plan, stored["data"], plan, selected, payload.language, payload.include_summary
+        )
+    except pptx_improve.PptxError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    pptx_improve.count_download(lesson_id)
+    name = pptx_improve.download_name(stored["filename"])
+    return Response(
+        content=data,
+        media_type=pptx_improve.PPTX_MEDIA_TYPE,
+        headers={"Content-Disposition": pptx_improve.content_disposition(name)},
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -559,9 +695,10 @@ async def unhandled(_request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=500, content={"detail": "Unexpected server error."})
 
 
-async def _parse_analyze_request(request: Request) -> tuple[AnalyzeRequest, str | None]:
+async def _parse_analyze_request(request: Request) -> tuple[AnalyzeRequest, str | None, bytes | None]:
     content_type = request.headers.get("content-type", "")
     filename: str | None = None
+    file_bytes: bytes | None = None
     if "multipart/form-data" in content_type:
         form = await request.form()
         pasted = str(form.get("text") or "").strip()
@@ -575,6 +712,7 @@ async def _parse_analyze_request(request: Request) -> tuple[AnalyzeRequest, str 
                     name, data, getattr(upload, "content_type", None)
                 )
                 filename = name
+                file_bytes = data
         text = "\n\n".join(part for part in (pasted, file_text) if part)
         payload = AnalyzeRequest(
             teacher_name=str(form.get("teacher_name") or ""),
@@ -585,8 +723,8 @@ async def _parse_analyze_request(request: Request) -> tuple[AnalyzeRequest, str 
             text=text,
             teaching_context=str(form.get("teaching_context") or "").strip() or None,
         )
-        return payload, filename
+        return payload, filename, file_bytes
 
     body = await request.json()
     payload = AnalyzeRequest.model_validate(body)
-    return payload, None
+    return payload, None, None
