@@ -153,7 +153,17 @@ class OwnershipTests(unittest.TestCase):
         self.assertEqual(empty["lessons"], 0)
         self.assertEqual(sum(day["count"] for day in empty["activity"]), 0)
         self.assertIsNone(empty["rank"]["level"])
-        self.assertEqual(lesson(client).status_code, 200)
+        response = lesson(client)
+        self.assertEqual(response.status_code, 200)
+        # Tests run without an API key: the review is a demo and never counts as practice.
+        demo = client.get("/api/profile").json()
+        self.assertTrue(response.json()["is_demo"])
+        self.assertEqual(demo["lessons"], 0)
+        self.assertEqual(demo["demo_lessons"], 1)
+        self.assertEqual(sum(day["count"] for day in demo["activity"]), 0)
+        # The same review produced live counts once.
+        with db.connect() as conn:
+            conn.execute("UPDATE analyses SET is_demo=0, source_mode='live' WHERE id=?", (response.json()["id"],))
         profile = client.get("/api/profile").json()
         self.assertEqual(profile["lessons"], 1)
         self.assertEqual(profile["streak"], 1)
@@ -165,27 +175,55 @@ class ProgressionTests(unittest.TestCase):
     def events(self, scores):
         return [{"id": n, "created_at": f"2026-11-{n%28+1:02d}T12:00:00+00:00", "text": f"Урок номер {n}", "subject": "Математика", "grade": "7", "average_score": score} for n, score in enumerate(scores)]
 
-    def test_first_one_and_four_are_average_two_point_five_in_calibration(self):
+    def test_first_one_and_four_are_average_two_point_five_in_baseline(self):
         data = accounts.derive_progression(self.events([1, 4]))
         self.assertEqual(data["average_score"], 2.5)
-        self.assertEqual(data["rank"]["rating"], 40)
+        self.assertEqual(data["quality_score"], 3.0)
+        self.assertEqual(data["rank"]["rating"], 50)
         self.assertIsNone(data["rank"]["level"])
         self.assertEqual(data["rank"]["calibration_remaining"], 3)
 
-    def test_five_perfect_lessons_cannot_unlock_legend(self):
-        data = accounts.derive_progression(self.events([4] * 5))
-        self.assertEqual(data["rank"]["rating"], 70)
-        self.assertEqual(data["rank"]["level"], 4)
+    def test_rank_uses_quality_not_lesson_count(self):
+        five = accounts.derive_progression(self.events([4] * 5))
+        twenty = accounts.derive_progression(self.events([4] * 20))
+        self.assertEqual(five["rank"]["rating"], 100)
+        self.assertEqual(five["rank"]["level"], twenty["rank"]["level"])
+        self.assertEqual(five["rank"]["rating"], twenty["rank"]["rating"])
+        self.assertEqual(twenty["unique_lessons"], 20)
+        # Many mediocre lessons never beat a few strong ones.
+        many = accounts.derive_progression(self.events([2.5] * 40))
+        few = accounts.derive_progression(self.events([3.5] * 5))
+        self.assertGreater(few["rank"]["rating"], many["rank"]["rating"])
+        self.assertGreater(few["rank"]["level"], many["rank"]["level"])
 
-    def test_20_lessons_at_3_point_8_unlock_legend(self):
+    def test_20_lessons_at_3_point_8_are_academician(self):
         data = accounts.derive_progression(self.events([3.8] * 20))
-        self.assertEqual(data["rank"]["rating"], 95)
-        self.assertEqual(data["rank"]["level"], 6)
+        self.assertEqual(data["rank"]["rating"], 93.33)
+        self.assertEqual(data["rank"]["level"], 5)
+        self.assertEqual(data["quality_score"], 4.7)
 
-    def test_count_bonus_caps_and_low_quality_does_not_promote(self):
+    def test_rating_is_quality_only_and_low_quality_does_not_promote(self):
         self.assertEqual(accounts.rank_for_score(1, 100)["level"], 0)
-        self.assertEqual(accounts.rank_for_score(2, 20)["rating"], 50)
-        self.assertEqual(accounts.rank_for_score(2, 100)["rating"], 50)
+        self.assertEqual(accounts.rank_for_score(1, 100)["rating"], 0)
+        self.assertEqual(accounts.rank_for_score(2.5, 5)["rating"], 50)
+        self.assertEqual(accounts.rank_for_score(2.5, 100)["rating"], 50)
+        self.assertEqual(accounts.rank_for_score(4.0, 5)["level"], 6)
+
+    def test_quality_uses_most_recent_ten_lessons(self):
+        events = self.events([1] * 10 + [4] * 10)
+        data = accounts.derive_progression(events)
+        self.assertEqual(data["average_score"], 4)
+        self.assertEqual(data["unique_lessons"], 20)
+
+    def test_demo_and_unscored_events_do_not_count(self):
+        events = self.events([4, 4, 4, 4, 4, 1])
+        events[5]["is_demo"] = 1
+        events[4]["scores_json"] = '{"objectives": 4, "engagement": null, "differentiation": null, "structure_pacing": null, "explanation_practice": null, "language_clarity": 4}'
+        data = accounts.derive_progression(events)
+        self.assertEqual(data["unique_lessons"], 5)
+        self.assertEqual(data["quality_lessons"], 4)
+        self.assertEqual(data["average_score"], 4)
+        self.assertEqual(data["rank"]["calibration_remaining"], 1)
 
     def test_identical_material_updates_score_without_adding_experience(self):
         events = self.events([1, 4])

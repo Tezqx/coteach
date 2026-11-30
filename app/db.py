@@ -14,7 +14,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .rubric import RUBRIC_VERSION
 from .schemas import Feedback
+from .scoring import effective_average, parse_scores, scored_values
 
 
 def database_url() -> str:
@@ -231,6 +233,104 @@ def init_db() -> None:
             conn.raw.executescript(script)
         from . import lesson_chat
         lesson_chat.ensure_lesson_chat_table(conn)
+        ensure_analysis_columns(conn)
+
+
+# ---------------------------------------------------------------------------
+# Rubric v1.1 columns: demo/sample flag and rubric version (idempotent).
+# ---------------------------------------------------------------------------
+
+SOURCE_MODES = ("live", "demo", "sample")
+ANALYSIS_COLUMNS = (
+    ("is_demo", "INTEGER NOT NULL DEFAULT 0"),
+    ("source_mode", "TEXT NOT NULL DEFAULT 'live'"),
+    ("rubric_version", "TEXT"),
+)
+WEEK_COLUMNS = (("is_demo", "INTEGER NOT NULL DEFAULT 0"),)
+# Phrases only the built-in demo (no API key) feedback ever produced.
+DEMO_MARKERS = (
+    "(demo mode) to show how CoTeach works",
+    "демонстрационная обратная связь (демо-режим)",
+    "демо-режимдегі үлгілік кері байланыс",
+    "(Demo mode report.)",
+)
+WEEK_DEMO_MARKERS = (
+    "(Demo mode feedback.)",
+    "(Демо-режим.)",
+)
+
+
+def _table_columns(conn, table: str) -> set[str]:
+    if conn.pg:
+        rows = conn.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = ?", (table,)
+        ).fetchall()
+        return {dict(r)["column_name"] for r in rows}
+    out: set[str] = set()
+    for row in conn.execute(f"PRAGMA table_info({table})").fetchall():
+        try:
+            out.add(row["name"])
+        except (KeyError, IndexError, TypeError):
+            out.add(row[1])
+    return out
+
+
+def _normalise_text(text: str | None) -> str:
+    return " ".join((text or "").casefold().split())
+
+
+def sample_texts() -> set[str]:
+    from . import samples
+
+    out: set[str] = set()
+    for item in samples.SAMPLES:
+        for value in (item.get("text") or {}).values():
+            out.add(_normalise_text(value))
+    return out
+
+
+def is_sample_text(text: str | None) -> bool:
+    return _normalise_text(text) in sample_texts()
+
+
+def ensure_analysis_columns(conn) -> None:
+    """Add is_demo/source_mode/rubric_version to analyses (and is_demo to weeks).
+
+    Runs on every start; only the first run (when the column is new) backfills:
+    rows whose feedback carries the built-in demo phrases become source_mode
+    'demo', rows whose material is exactly a one-click sample become 'sample'.
+    Everything else stays 'live' (default false), as nothing else is knowable.
+    """
+    existing = _table_columns(conn, "analyses")
+    added = "is_demo" not in existing
+    for name, typ in ANALYSIS_COLUMNS:
+        if name not in existing:
+            conn.execute(f"ALTER TABLE analyses ADD COLUMN {name} {typ}")
+    week_existing = _table_columns(conn, "program_weeks")
+    week_added = "is_demo" not in week_existing
+    for name, typ in WEEK_COLUMNS:
+        if name not in week_existing:
+            conn.execute(f"ALTER TABLE program_weeks ADD COLUMN {name} {typ}")
+    if added:
+        clause = " OR ".join("result_json LIKE ?" for _ in DEMO_MARKERS)
+        conn.execute(
+            f"UPDATE analyses SET is_demo = 1, source_mode = 'demo' WHERE {clause}",
+            tuple(f"%{marker}%" for marker in DEMO_MARKERS),
+        )
+        texts = sample_texts()
+        rows = conn.execute(
+            "SELECT a.id, m.text FROM analyses a JOIN materials m ON m.id = a.material_id WHERE a.is_demo = 0"
+        ).fetchall()
+        for row in rows:
+            data = dict(row)
+            if _normalise_text(data.get("text")) in texts:
+                conn.execute("UPDATE analyses SET is_demo = 1, source_mode = 'sample' WHERE id = ?", (data["id"],))
+    if week_added:
+        clause = " OR ".join("result_json LIKE ?" for _ in WEEK_DEMO_MARKERS)
+        conn.execute(
+            f"UPDATE program_weeks SET is_demo = 1 WHERE {clause}",
+            tuple(f"%{marker}%" for marker in WEEK_DEMO_MARKERS),
+        )
 
 
 def get_or_create_teacher(name: str) -> dict[str, Any]:
@@ -283,14 +383,17 @@ def insert_analysis(
     material_id: int,
     language: str,
     feedback: Feedback,
+    source_mode: str = "live",
 ) -> int:
+    mode = source_mode if source_mode in SOURCE_MODES else "live"
+    average = feedback.average_score()
     with connect() as conn:
         return conn.insert(
             """
             INSERT INTO analyses (
                 teacher_id, material_id, language, result_json, scores_json,
-                average_score, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                average_score, created_at, is_demo, source_mode, rubric_version
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 teacher_id,
@@ -298,22 +401,31 @@ def insert_analysis(
                 language,
                 feedback.model_dump_json(),
                 json.dumps(feedback.scores_dict(), ensure_ascii=False),
-                feedback.average_score(),
+                # Column is NOT NULL; 0 = "no overall score" (too few observable criteria).
+                average if average is not None else 0.0,
                 utcnow(),
+                0 if mode == "live" else 1,
+                mode,
+                feedback.rubric_version or RUBRIC_VERSION,
             ),
         )
 
 
-def get_recent_analyses(teacher_id: int, limit: int = 3) -> list[dict[str, Any]]:
-    """Most recent first, used as compact memory for the next coaching prompt."""
+def get_recent_analyses(teacher_id: int, limit: int = 3, include_demo: bool = False) -> list[dict[str, Any]]:
+    """Most recent first. Demo/sample reviews are excluded unless include_demo.
+
+    Used for text-only coaching continuity and the code-built progress note,
+    never to show prior scores to the model.
+    """
+    demo_clause = "" if include_demo else " AND COALESCE(a.is_demo, 0) = 0"
     with connect() as conn:
         rows = conn.execute(
-            """
+            f"""
             SELECT a.id, a.language, a.result_json, a.scores_json, a.average_score,
-                   a.created_at, m.subject, m.grade, m.material_type
+                   a.created_at, a.is_demo, a.source_mode, m.subject, m.grade, m.material_type
             FROM analyses a
             JOIN materials m ON m.id = a.material_id
-            WHERE a.teacher_id = ?
+            WHERE a.teacher_id = ?{demo_clause}
             ORDER BY a.created_at DESC, a.id DESC
             LIMIT ?
             """,
@@ -348,7 +460,8 @@ def get_progress(teacher_name: str) -> dict[str, Any] | None:
         rows = conn.execute(
             """
             SELECT a.id, a.language, a.result_json, a.scores_json, a.average_score,
-                   a.created_at, m.subject, m.grade, m.material_type, m.filename
+                   a.created_at, a.is_demo, a.source_mode, a.rubric_version,
+                   m.subject, m.grade, m.material_type, m.filename
             FROM analyses a
             JOIN materials m ON m.id = a.material_id
             WHERE a.teacher_id = ?
@@ -362,7 +475,8 @@ def get_progress(teacher_name: str) -> dict[str, Any] | None:
 
 def _enrich(row: dict[str, Any], include_text: bool) -> dict[str, Any]:
     feedback = json.loads(row["result_json"])
-    scores = json.loads(row["scores_json"])
+    scores = parse_scores(row["scores_json"])
+    is_demo = bool(int(row.get("is_demo") or 0))
     out = {
         "id": row["id"],
         "created_at": row["created_at"],
@@ -371,8 +485,13 @@ def _enrich(row: dict[str, Any], include_text: bool) -> dict[str, Any]:
         "grade": row["grade"],
         "material_type": row["material_type"],
         "filename": row.get("filename"),
-        "average_score": row["average_score"],
+        # None when too few criteria were observable (never 0 in the API).
+        "average_score": effective_average(row["average_score"], scores),
         "scores": scores,
+        "scored_count": len(scored_values(scores)) if scores else None,
+        "is_demo": is_demo,
+        "source_mode": row.get("source_mode") or ("demo" if is_demo else "live"),
+        "rubric_version": row.get("rubric_version") or feedback.get("rubric_version") or "v1",
         "summary": feedback.get("summary", ""),
         "micro_actions": feedback.get("micro_actions", []),
         "progress_note": feedback.get("progress_note", ""),
@@ -389,8 +508,8 @@ def _enrich(row: dict[str, Any], include_text: bool) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-def get_latest_analysis(teacher_id: int) -> dict[str, Any] | None:
-    rows = get_recent_analyses(teacher_id, limit=1)
+def get_latest_analysis(teacher_id: int, include_demo: bool = False) -> dict[str, Any] | None:
+    rows = get_recent_analyses(teacher_id, limit=1, include_demo=include_demo)
     if not rows:
         return None
     row = rows[0]
@@ -399,7 +518,7 @@ def get_latest_analysis(teacher_id: int) -> dict[str, Any] | None:
         "created_at": row["created_at"],
         "subject": row["subject"],
         "grade": row["grade"],
-        "average_score": row["average_score"],
+        "average_score": effective_average(row["average_score"], row["scores_json"]),
         "scores": json.loads(row["scores_json"]),
         "feedback": json.loads(row["result_json"]),
     }
@@ -451,16 +570,17 @@ def insert_program_week(
     filenames: list[str],
     reflection: str,
     result: dict[str, Any],
-    scores: dict[str, int],
-    average_score: float,
+    scores: dict[str, int | None],
+    average_score: float | None,
+    is_demo: bool = False,
 ) -> int:
     with connect() as conn:
         return conn.insert(
             """
             INSERT INTO program_weeks (
                 program_id, week_number, task_json, material_text, filenames,
-                reflection, result_json, scores_json, average_score, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                reflection, result_json, scores_json, average_score, created_at, is_demo
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 program_id,
@@ -471,8 +591,9 @@ def insert_program_week(
                 reflection,
                 json.dumps(result, ensure_ascii=False),
                 json.dumps(scores),
-                average_score,
+                average_score if average_score is not None else 0.0,
                 utcnow(),
+                1 if is_demo else 0,
             ),
         )
 
@@ -538,7 +659,8 @@ def _week_row(row: dict[str, Any]) -> dict[str, Any]:
         "reflection": row.get("reflection") or "",
         "feedback": json.loads(row["result_json"]),
         "scores": json.loads(row["scores_json"]),
-        "average_score": row["average_score"],
+        "average_score": effective_average(row["average_score"], row["scores_json"]),
+        "is_demo": bool(int(row.get("is_demo") or 0)),
         "created_at": row["created_at"],
     }
 

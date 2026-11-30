@@ -17,6 +17,8 @@ from pydantic import ValidationError
 
 from .schemas import CRITERION_IDS, CRITERION_LABELS, RUBRIC_CRITERIA, Feedback
 from .profile import format_coach_context
+from .progress_note import build_progress_note
+from .rubric import MIN_SCORED_CRITERIA, RUBRIC_VERSION, prompt_rubric_block
 
 T = TypeVar("T")
 
@@ -127,27 +129,35 @@ def analyze_material(
     primary_subject: str | None = None,
     growth_goal: str | None = None,
 ) -> Feedback:
-    if is_demo_mode():
-        return localize_labels(_mock_feedback(language, text, history), language)
+    """Score one lesson. Prior scores are never sent to the model (no anchoring).
 
-    messages = _build_messages(
-        teacher_name=teacher_name,
-        language=language,
-        subject=subject,
-        grade=grade,
-        material_type=material_type,
-        text=text,
-        history=history,
-        teaching_context=teaching_context,
-        experience_years=experience_years,
-        primary_subject=primary_subject,
-        growth_goal=growth_goal,
-    )
-    feedback = complete_validated(messages, _parse_feedback, response_schema=FEEDBACK_RESPONSE_SCHEMA)
-    feedback = localize_labels(feedback, language)
-    used = last_model_used()
-    if used:
-        feedback.model_used = used
+    `history` (most recent first) is only used for (a) text-only coaching
+    continuity in the prompt and (b) the deterministic progress note built in
+    code after scoring.
+    """
+    if is_demo_mode():
+        feedback = localize_labels(_mock_feedback(language, text, history, material_type, growth_goal), language)
+    else:
+        messages = _build_messages(
+            teacher_name=teacher_name,
+            language=language,
+            subject=subject,
+            grade=grade,
+            material_type=material_type,
+            text=text,
+            history=history,
+            teaching_context=teaching_context,
+            experience_years=experience_years,
+            primary_subject=primary_subject,
+            growth_goal=growth_goal,
+        )
+        feedback = complete_validated(messages, _parse_feedback, response_schema=FEEDBACK_RESPONSE_SCHEMA)
+        feedback = localize_labels(feedback, language)
+        used = last_model_used()
+        if used:
+            feedback.model_used = used
+    feedback.rubric_version = RUBRIC_VERSION
+    feedback.progress_note = build_progress_note(feedback, history, language, material_type)
     return feedback
 
 
@@ -173,31 +183,37 @@ KEY_ERROR_MESSAGES = {
 }
 
 # Constrains Gemini JSON mode to the coaching feedback shape when feasible.
+# Kept shallow (max depth 3) to stay within Gemini response-schema limits.
+_STR = {"type": "string"}
+_STR_LIST = {"type": "array", "items": {"type": "string"}}
 FEEDBACK_RESPONSE_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
-        "summary": {"type": "string"},
+        "analysis_scope": {
+            "type": "object",
+            "properties": {"source": _STR, "visible": _STR_LIST, "not_visible": _STR_LIST},
+            "required": ["source", "visible", "not_visible"],
+        },
+        "summary": _STR,
         "rubric": {
             "type": "array",
             "items": {
                 "type": "object",
                 "properties": {
                     "id": {"type": "string", "enum": list(CRITERION_IDS)},
-                    "label": {"type": "string"},
-                    "score": {"type": "integer"},
-                    "evidence": {"type": "string"},
+                    "status": {"type": "string", "enum": ["scored", "insufficient_data"]},
+                    "score": {"type": "integer", "nullable": True},
+                    "evidence": _STR,
+                    "reason": _STR,
                 },
-                "required": ["id", "score", "evidence"],
+                "required": ["id", "status", "evidence"],
             },
         },
         "strengths": {
             "type": "array",
             "items": {
                 "type": "object",
-                "properties": {
-                    "text": {"type": "string"},
-                    "evidence": {"type": "string"},
-                },
+                "properties": {"text": _STR, "evidence": _STR},
                 "required": ["text"],
             },
         },
@@ -206,46 +222,64 @@ FEEDBACK_RESPONSE_SCHEMA: dict[str, Any] = {
             "items": {
                 "type": "object",
                 "properties": {
-                    "text": {"type": "string"},
+                    "text": _STR,
                     "priority": {"type": "string", "enum": ["high", "medium", "low"]},
-                    "evidence": {"type": "string"},
+                    "evidence": _STR,
                 },
                 "required": ["text", "priority"],
             },
         },
-        "micro_actions": {"type": "array", "items": {"type": "string"}},
+        "main_focus": {
+            "type": "object",
+            "properties": {
+                "criterion": {"type": "string", "enum": list(CRITERION_IDS)},
+                "why": _STR,
+                "evidence": _STR,
+                "goal_link": _STR,
+            },
+            "required": ["criterion", "why", "evidence"],
+        },
+        "micro_action": {
+            "type": "object",
+            "properties": {"when": _STR, "teacher_says_or_does": _STR, "students_do": _STR},
+            "required": ["when", "teacher_says_or_does", "students_do"],
+        },
+        "rehearsal": _STR,
+        "success_check": {
+            "type": "object",
+            "properties": {"teacher_action_check": _STR, "student_evidence_check": _STR},
+            "required": ["teacher_action_check", "student_evidence_check"],
+        },
+        "next_attempt": _STR,
         "development_plan": {
             "type": "object",
             "properties": {
                 "week1": {
                     "type": "object",
-                    "properties": {
-                        "focus": {"type": "string"},
-                        "actions": {"type": "array", "items": {"type": "string"}},
-                    },
+                    "properties": {"focus": _STR, "actions": _STR_LIST},
                     "required": ["focus", "actions"],
                 },
                 "week2": {
                     "type": "object",
-                    "properties": {
-                        "focus": {"type": "string"},
-                        "actions": {"type": "array", "items": {"type": "string"}},
-                    },
+                    "properties": {"focus": _STR, "actions": _STR_LIST},
                     "required": ["focus", "actions"],
                 },
             },
             "required": ["week1", "week2"],
         },
-        "progress_note": {"type": "string"},
     },
     "required": [
+        "analysis_scope",
         "summary",
         "rubric",
         "strengths",
         "improvements",
-        "micro_actions",
+        "main_focus",
+        "micro_action",
+        "rehearsal",
+        "success_check",
+        "next_attempt",
         "development_plan",
-        "progress_note",
     ],
 }
 
@@ -809,9 +843,6 @@ def _build_messages(
     growth_goal: str | None = None,
 ) -> list[dict[str, str]]:
     lang_name = LANGUAGE_NAMES.get(language, "English")
-    rubric_lines = [
-        f"- {c['id']}: {c['en']} / {c['ru']} / {c['kk']}" for c in RUBRIC_CRITERIA
-    ]
     material = text.strip()
     if len(material) > MAX_MATERIAL_CHARS:
         material = material[:MAX_MATERIAL_CHARS] + "\n[...truncated...]"
@@ -819,15 +850,16 @@ def _build_messages(
     system = (
         "You are an experienced, supportive instructional coach for teachers in "
         "schools, universities, and online courses in Kazakhstan and beyond. "
-        "You give structured, evidence-based feedback. When the teacher works in a "
+        "You give structured, evidence-based feedback using a fixed rubric with "
+        "behavioural descriptors. When the teacher works in a "
         "school, align loosely with the updated curriculum content "
         "(жаңартылған білім мазмұны) and criteria-based assessment "
         "(критериалды бағалау / критериальное оценивание). "
         "For university instructors, emphasise academic depth, discussion and the "
         "link between theory and practice. For online-course teachers, emphasise "
         "screen attention, interaction and pacing for remote learners. "
-        "Be specific, kind, and practical. Do not invent evidence — quote or closely "
-        "paraphrase the submitted material. "
+        "Be specific, kind, and practical. Never invent evidence: quote or closely "
+        "paraphrase the submitted material only. "
         f"Write EVERY text field in {lang_name} ({language}) only. "
         "Return ONLY a single JSON object. No markdown fences, no preamble."
     )
@@ -841,23 +873,24 @@ def _build_messages(
     )
     schema = """
 {
-  "summary": "string, 3-6 sentences",
+  "analysis_scope": {"source": "what was analysed (material type, approximate length/part)", "visible": ["what this material lets you see"], "not_visible": ["what it cannot show, e.g. oral checks, real timing, student answers"]},
+  "summary": "string, 3-5 sentences",
   "rubric": [
-    {"id": "objectives", "label": "string", "score": 1-4, "evidence": "string with a short quote"},
-    {"id": "structure_pacing", "label": "string", "score": 1-4, "evidence": "string"},
-    {"id": "explanation_practice", "label": "string", "score": 1-4, "evidence": "string"},
-    {"id": "differentiation", "label": "string", "score": 1-4, "evidence": "string"},
-    {"id": "engagement", "label": "string", "score": 1-4, "evidence": "string"},
-    {"id": "language_clarity", "label": "string", "score": 1-4, "evidence": "string"}
+    {"id": "objectives", "status": "scored", "score": 1-4, "evidence": "short quote or close paraphrase", "reason": ""},
+    {"id": "structure_pacing", "status": "scored|insufficient_data", "score": 1-4 or null, "evidence": "string", "reason": "if insufficient_data: what this material cannot show"},
+    {"id": "explanation_practice", ...}, {"id": "differentiation", ...}, {"id": "engagement", ...}, {"id": "language_clarity", ...}
   ],
-  "strengths": [{"text": "string", "evidence": "optional quote"}],
-  "improvements": [{"text": "string", "priority": "high|medium|low", "evidence": "optional quote"}],
-  "micro_actions": ["1-2 concrete actions for the NEXT lesson, each one small and observable"],
+  "strengths": [{"text": "string", "evidence": "quote"}],
+  "improvements": [{"text": "string", "priority": "high|medium|low", "evidence": "quote"}]  (max 3),
+  "main_focus": {"criterion": "ONE criterion id", "why": "why this matters most for learners now", "evidence": "quote that shows the gap", "goal_link": "link to the teacher's growth goal if one is set, else empty"},
+  "micro_action": {"when": "exact moment in the next lesson", "teacher_says_or_does": "exact words or move", "students_do": "observable learner action"},
+  "rehearsal": "a ready-to-use phrase, question or task the teacher can practise aloud before the lesson",
+  "success_check": {"teacher_action_check": "how the teacher knows they did the move", "student_evidence_check": "what learner evidence shows it worked"},
+  "next_attempt": "what evidence to bring to CoTeach next time (material type, which part) and when",
   "development_plan": {
     "week1": {"focus": "string", "actions": ["string", "string"]},
     "week2": {"focus": "string", "actions": ["string", "string"]}
-  },
-  "progress_note": "string comparing with previous analyses, or a baseline welcome if this is the first"
+  }
 }
 """.strip()
 
@@ -868,12 +901,27 @@ def _build_messages(
         f"Material type: {material_type}\n"
         f"Interface / response language: {lang_name} ({language})\n\n"
         f"{practice}\n\n"
-        f"Rubric criteria (score each 1-4, include evidence):\n"
-        + "\n".join(rubric_lines)
-        + "\n\nScore meaning: 1 = not visible / weak, 2 = emerging, "
-        "3 = solid / consistent, 4 = strong exemplar.\n\n"
-        "Previous coaching memory (most recent last; use this in progress_note "
-        "and follow up on earlier micro-actions):\n"
+        f"Rubric {RUBRIC_VERSION} — six fixed criteria with behavioural descriptors:\n"
+        f"{prompt_rubric_block()}\n\n"
+        "Scoring procedure — follow this order for EACH criterion:\n"
+        "1. Extract evidence: quote or closely paraphrase what the material actually shows.\n"
+        "2. Check observability: can this criterion honestly be seen in this material type?\n"
+        "3. Match the evidence to a descriptor, using the explicit 2→3 boundary.\n"
+        "4. Look for counter-evidence that would move the level down or up.\n"
+        "5. Only then give status \"scored\" with score 1-4, OR status \"insufficient_data\" with score null "
+        "and a short reason naming what this material cannot show.\n"
+        "Rules: use insufficient_data only when the material type cannot show the criterion "
+        "(e.g. slides cannot show oral checks for understanding). If the material could show it and "
+        "it is absent, that is evidence for a low score, not missing data. Never invent evidence. "
+        "A 4 is not \"more technology\" or \"more group work\"; it means learners carry the thinking. "
+        "language_clarity: judge clarity and fit for this group's language needs; a one-language lesson, "
+        "accent or Kazakh–Russian code-switching are not penalties; speech-recognition errors are not teacher errors. "
+        f"Score at least {MIN_SCORED_CRITERIA} criteria whenever the material allows it.\n\n"
+        "Coaching format: choose exactly ONE main_focus (usually the lowest scored criterion that matters "
+        "most for learners; connect to the teacher's growth goal when it fits). micro_action, rehearsal and "
+        "success_check must all serve that one focus and be concrete enough to try tomorrow. "
+        "Strengths and improvements must cite evidence. Max 3 improvements.\n\n"
+        "Coaching continuity (context only — NOT evidence and NOT a reason to raise or lower any score):\n"
         f"{_format_history(history)}\n\n"
         "Submitted material:\n---\n"
         f"{material}\n---\n\n"
@@ -886,33 +934,25 @@ def _build_messages(
 
 
 def _format_history(history: list[dict[str, Any]]) -> str:
+    """Text-only coaching memory. Deliberately contains NO prior scores or averages."""
     if not history:
-        return (
-            "This is the teacher's first analysis. Set a supportive baseline. "
-            "In progress_note, welcome the teacher and describe the starting point. "
-            "Do not invent prior results."
-        )
-    # history is most recent first; present chronological for the model.
+        return "This is the teacher's first analysis. Do not refer to prior results."
     blocks: list[str] = []
-    for row in reversed(history):
+    for row in reversed(history[:3]):
         try:
-            result = json.loads(row["result_json"])
+            result = json.loads(row["result_json"]) if isinstance(row.get("result_json"), str) else (row.get("result_json") or {})
         except (KeyError, TypeError, json.JSONDecodeError):
             result = {}
-        try:
-            scores = json.loads(row["scores_json"]) if isinstance(row.get("scores_json"), str) else row.get("scores_json") or {}
-        except json.JSONDecodeError:
-            scores = {}
-        score_bits = ", ".join(f"{cid} {scores.get(cid, '?')}/4" for cid in CRITERION_IDS)
+        focus = (result.get("main_focus") or {}).get("criterion") if isinstance(result.get("main_focus"), dict) else None
         actions = result.get("micro_actions") or []
         if isinstance(actions, list):
-            action_text = "; ".join(str(a) for a in actions) or "(none recorded)"
+            action_text = "; ".join(str(a) for a in actions[:2]) or "(none recorded)"
         else:
             action_text = str(actions)
+        focus_text = f"previous focus: {focus}; " if focus in CRITERION_IDS else ""
         blocks.append(
-            f"- {row.get('created_at')} | {row.get('subject')}, grade {row.get('grade')}, "
-            f"{row.get('material_type')}. Average {row.get('average_score')}/4. "
-            f"Scores: {score_bits}. Prior micro-actions: {action_text}"
+            f"- earlier {row.get('material_type') or 'material'} ({row.get('subject')}): "
+            f"{focus_text}micro-actions the teacher planned: {action_text}"
         )
     return "\n".join(blocks)
 
@@ -925,7 +965,13 @@ def _snippet(text: str, fallback: str) -> str:
     return (compact[:180] if compact else fallback)
 
 
-def _mock_feedback(language: str, text: str, history: list[dict[str, Any]]) -> Feedback:
+def _mock_feedback(
+    language: str,
+    text: str,
+    history: list[dict[str, Any]],
+    material_type: str = "lesson_plan",
+    growth_goal: str | None = None,
+) -> Feedback:
     quote = _snippet(text, "—")
     first = not history
     bump = 1 if not first else 0
@@ -956,7 +1002,7 @@ def _mock_feedback(language: str, text: str, history: list[dict[str, Any]]) -> F
                 "explanation_practice": "Teacher explanation still occupies more of the plan than independent or paired student work.",
                 "differentiation": "Tasks appear largely the same for all students; stretch and support are mentioned only lightly.",
                 "engagement": "There are moments that can involve students (questions, short tasks), but routines could be more varied.",
-                "language_clarity": "The wording is generally understandable; dual-language support (Kazakh/Russian) could be more explicit.",
+                "language_clarity": "The wording is generally understandable; task instructions could say more explicitly what to do and for how long.",
             },
             "strengths": [
                 {
@@ -1021,7 +1067,7 @@ def _mock_feedback(language: str, text: str, history: list[dict[str, Any]]) -> F
                 "explanation_practice": "Объяснение учителя занимает больше места, чем самостоятельная или парная работа.",
                 "differentiation": "Задания в основном общие для всего класса; поддержка и усложнение обозначены слабо.",
                 "engagement": "Есть вопросы и короткие задания, но приёмы вовлечения можно разнообразить.",
-                "language_clarity": "Формулировки в целом понятны; двуязычную поддержку (казахский/русский) можно сделать явнее.",
+                "language_clarity": "Формулировки в целом понятны; в инструкциях к заданиям стоит явнее указать, что делать и сколько времени.",
             },
             "strengths": [
                 {
@@ -1086,7 +1132,7 @@ def _mock_feedback(language: str, text: str, history: list[dict[str, Any]]) -> F
                 "explanation_practice": "Мұғалімнің түсіндіруі өздік не жұптық жұмыстан көбірек орын алады.",
                 "differentiation": "Тапсырмалар негізінен бүкіл сыныпқа ортақ; қолдау мен күрделендіру әлсіз көрсетілген.",
                 "engagement": "Сұрақтар мен қысқа тапсырмалар бар, бірақ тартқыштық тәсілдерін әртараптандыруға болады.",
-                "language_clarity": "Тұжырымдар жалпы түсінікті; қазақ/орыс тілдеріндегі қолдауды айқынырақ етуге болады.",
+                "language_clarity": "Тұжырымдар жалпы түсінікті; тапсырма нұсқауларында не істеу керегін және қанша уақыт берілетінін айқынырақ көрсетуге болады.",
             },
             "strengths": [
                 {
@@ -1141,26 +1187,132 @@ def _mock_feedback(language: str, text: str, history: list[dict[str, Any]]) -> F
         },
     }
     pack = packs.get(language, packs["en"])
-    rubric = [
-        {
+    coaching = MOCK_COACHING.get(language, MOCK_COACHING["en"])
+    # Slides cannot show oral checks or who answered: a natural insufficient_data case.
+    not_observable = {"engagement"} if material_type == "presentation_text" else set()
+    rubric = []
+    for cid in CRITERION_IDS:
+        item = {
             "id": cid,
             "label": CRITERION_LABELS[cid].get(language, CRITERION_LABELS[cid]["en"]),
             "score": scores[cid],
+            "status": "scored",
             "evidence": pack["evidence"][cid],
         }
-        for cid in CRITERION_IDS
-    ]
+        if cid in not_observable:
+            item.update({"score": None, "status": "insufficient_data", "reason": coaching["na_engagement"], "evidence": ""})
+        rubric.append(item)
+    scope = dict(coaching["scope"])
+    scope["source"] = coaching["source"].format(kind=coaching["kinds"].get(material_type, material_type))
+    goal_link = coaching["goal_link"] if growth_goal else ""
     return Feedback.model_validate(
         {
+            "analysis_scope": scope,
             "summary": pack["summary"],
             "rubric": rubric,
             "strengths": pack["strengths"],
             "improvements": pack["improvements"],
-            "micro_actions": pack["micro_actions"],
+            "main_focus": {**coaching["main_focus"], "goal_link": goal_link},
+            "micro_action": coaching["micro_action"],
+            "rehearsal": coaching["rehearsal"],
+            "success_check": coaching["success_check"],
+            "next_attempt": coaching["next_attempt"],
+            "micro_actions": pack["micro_actions"][:1],
             "development_plan": {
                 "week1": {"focus": pack["week1_focus"], "actions": pack["week1_actions"]},
                 "week2": {"focus": pack["week2_focus"], "actions": pack["week2_actions"]},
             },
-            "progress_note": pack["progress_first"] if first else pack["progress_next"],
+            "progress_note": "",
         }
     )
+
+
+MOCK_COACHING: dict[str, dict[str, Any]] = {
+    "ru": {
+        "source": "{kind}: текст, присланный учителем (демо-разбор)",
+        "kinds": {
+            "lesson_plan": "План урока", "presentation_text": "Текст презентации", "transcript": "Транскрипт",
+            "student_work": "Работа учащегося", "lecture": "Лекция", "seminar": "Семинар", "webinar": "Вебинар",
+        },
+        "scope": {
+            "visible": ["цели и критерии успеха", "этапы и задуманный тайминг", "задания и их уровни"],
+            "not_visible": ["реальный темп урока", "ответы учащихся и устные проверки понимания", "реакция учителя на ошибки"],
+        },
+        "na_engagement": "По слайдам не видно, кто отвечал и проверялось ли понимание устно — для этого нужен транскрипт или аудио.",
+        "main_focus": {
+            "criterion": "differentiation",
+            "why": "Основное задание одинаково для всех: сильные учащиеся быстро заканчивают, а тем, кому трудно, не за что зацепиться.",
+            "evidence": "Задания в основном общие для всего класса; поддержка и усложнение обозначены слабо.",
+        },
+        "goal_link": "Это напрямую работает на вашу цель роста из профиля.",
+        "micro_action": {
+            "when": "Сразу после того, как вы раздали основное задание",
+            "teacher_says_or_does": "Покажите на доске две карточки: «Опора» (разобранный пример) и «Вызов» (вопрос «а если…?») и скажите, кто и когда может их взять",
+            "students_do": "Через 3 минуты каждый сам выбирает карточку и продолжает работу",
+        },
+        "rehearsal": "«Если застряли больше чем на 2 минуты — возьмите карточку „Опора“. Если всё готово — карточку „Вызов“: что изменится, если условие поменять?»",
+        "success_check": {
+            "teacher_action_check": "Обе карточки готовы до урока, и фраза прозвучала в первые 5 минут практики.",
+            "student_evidence_check": "Хотя бы 3 учащихся взяли «Опору» и закончили задание, а 2–3 решили «Вызов».",
+        },
+        "next_attempt": "После следующего урока пришлите план или транскрипт фрагмента практики (10–15 минут) — так будет видно, как сработали карточки.",
+    },
+    "kk": {
+        "source": "{kind}: мұғалім жіберген мәтін (демо-талдау)",
+        "kinds": {
+            "lesson_plan": "Сабақ жоспары", "presentation_text": "Презентация мәтіні", "transcript": "Транскрипт",
+            "student_work": "Оқушы жұмысы", "lecture": "Дәріс", "seminar": "Семинар", "webinar": "Вебинар",
+        },
+        "scope": {
+            "visible": ["мақсаттар мен табыс критерийлері", "кезеңдер мен көзделген уақыт", "тапсырмалар мен деңгейлер"],
+            "not_visible": ["сабақтың нақты қарқыны", "оқушылар жауабы және ауызша тексеру", "мұғалімнің қателерге реакциясы"],
+        },
+        "na_engagement": "Слайдтардан кім жауап бергені және түсіну ауызша тексерілгені көрінбейді — ол үшін транскрипт не аудио керек.",
+        "main_focus": {
+            "criterion": "differentiation",
+            "why": "Негізгі тапсырма барлығына бірдей: мықты оқушылар тез бітіреді, ал қиналатындарға тірек жоқ.",
+            "evidence": "Тапсырмалар негізінен бүкіл сыныпқа ортақ; қолдау мен күрделендіру әлсіз көрсетілген.",
+        },
+        "goal_link": "Бұл профильдегі даму мақсатыңызға тікелей қызмет етеді.",
+        "micro_action": {
+            "when": "Негізгі тапсырманы таратқаннан кейін бірден",
+            "teacher_says_or_does": "Тақтада екі карточка көрсетіңіз: «Тірек» (талданған мысал) және «Сынақ» («ал егер…?» сұрағы) және кім, қашан ала алатынын айтыңыз",
+            "students_do": "3 минуттан кейін әр оқушы карточканы өзі таңдап, жұмысын жалғастырады",
+        },
+        "rehearsal": "«2 минуттан артық тоқтап қалсаңыз — „Тірек“ карточкасын алыңыз. Бәрі дайын болса — „Сынақ“: шарт өзгерсе не болады?»",
+        "success_check": {
+            "teacher_action_check": "Екі карточка сабаққа дейін дайын, фраза практиканың алғашқы 5 минутында айтылды.",
+            "student_evidence_check": "Кемінде 3 оқушы «Тірек» алып, тапсырманы бітірді, 2–3 оқушы «Сынақты» шешті.",
+        },
+        "next_attempt": "Келесі сабақтан кейін практика бөлігінің (10–15 минут) жоспарын не транскриптін жіберіңіз — карточкалардың әсері көрінеді.",
+    },
+    "en": {
+        "source": "{kind}: text submitted by the teacher (demo review)",
+        "kinds": {
+            "lesson_plan": "Lesson plan", "presentation_text": "Presentation text", "transcript": "Transcript",
+            "student_work": "Learner work", "lecture": "Lecture", "seminar": "Seminar", "webinar": "Webinar",
+        },
+        "scope": {
+            "visible": ["objectives and success criteria", "stages and planned timing", "tasks and their levels"],
+            "not_visible": ["actual pacing", "learner answers and oral checks for understanding", "how the teacher responds to errors"],
+        },
+        "na_engagement": "Slides do not show who answered or whether understanding was checked orally — that needs a transcript or audio.",
+        "main_focus": {
+            "criterion": "differentiation",
+            "why": "The core task is the same for everyone: confident learners finish fast, and those who struggle have nothing to hold on to.",
+            "evidence": "Tasks appear largely the same for all students; stretch and support are mentioned only lightly.",
+        },
+        "goal_link": "This directly serves the growth goal in your profile.",
+        "micro_action": {
+            "when": "Right after you hand out the main task",
+            "teacher_says_or_does": "Show two cards on the board — \u201cSupport\u201d (a worked example) and \u201cChallenge\u201d (a \u201cwhat if\u2026?\u201d question) — and say who can take them and when",
+            "students_do": "After 3 minutes every learner picks a card and keeps working",
+        },
+        "rehearsal": "\u201cIf you are stuck for more than 2 minutes, take the Support card. If you are done, take the Challenge card: what changes if the condition changes?\u201d",
+        "success_check": {
+            "teacher_action_check": "Both cards are ready before the lesson, and you said the phrase in the first 5 minutes of practice.",
+            "student_evidence_check": "At least 3 learners used Support and finished the task, and 2–3 solved the Challenge.",
+        },
+        "next_attempt": "After your next lesson, send the plan or a transcript of 10–15 minutes of practice so we can see how the cards worked.",
+    },
+}

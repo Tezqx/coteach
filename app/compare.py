@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .accounts import display_score
 from .schemas import CRITERION_IDS, CRITERION_LABELS
+from .scoring import delta_to_five, effective_average, numeric
 
 FLAT_SCORE = 0.15
 FLAT_PERCENT = 2.0
@@ -25,6 +26,8 @@ COPY = {
         "focus": "В следующем уроке стоит удержать внимание на критерии «{label}».",
         "focus_hold": "Сильные стороны стоит закрепить, а самый слабый критерий — «{label}» — сделать фокусом следующей практики.",
         "no_audio": "Аудиоаналитика есть не в обоих разборах, поэтому сравнение речи недоступно.",
+        "no_overall": "Общую оценку сравнить нельзя: в одном из разборов слишком мало наблюдаемых критериев.",
+        "skipped": "Критерии с «недостаточно данных» в одном из разборов не сравниваются: {labels}.",
     },
     "kk": {
         "improved": "Не жақсарды",
@@ -43,6 +46,8 @@ COPY = {
         "focus": "Келесі сабақта «{label}» критерийіне назар аударған жөн.",
         "focus_hold": "Күшті тұстарды бекітіп, ең әлсіз критерий — «{label}» — келесі практиканың фокусы болсын.",
         "no_audio": "Аудиоаналитика екі талдауда да жоқ, сондықтан сөйлеуді салыстыру мүмкін емес.",
+        "no_overall": "Жалпы бағаны салыстыру мүмкін емес: талдаулардың бірінде бақыланатын критерийлер тым аз.",
+        "skipped": "Талдаулардың бірінде «дерек жеткіліксіз» болған критерийлер салыстырылмайды: {labels}.",
     },
     "en": {
         "improved": "What improved",
@@ -61,6 +66,8 @@ COPY = {
         "focus": "The next lesson should keep attention on “{label}”.",
         "focus_hold": "Hold on to what is already strong, and make the weakest criterion — “{label}” — the focus of the next practice.",
         "no_audio": "Audio analytics are not present in both reviews, so talk-time comparison is unavailable.",
+        "no_overall": "The overall score cannot be compared: one review has too few observable criteria.",
+        "skipped": "Criteria with \u201cinsufficient data\u201d in either review are not compared: {labels}.",
     },
 }
 
@@ -103,16 +110,26 @@ def _signed(value: float, digits: int = 2, suffix: str = "") -> str:
 def compare_lessons(before: dict, after: dict, language: str = "ru") -> dict:
     lang = language if language in COPY else "ru"
     i = COPY[lang]
-    before_avg5 = display_score(before.get("average_score"))
-    after_avg5 = display_score(after.get("average_score"))
-    overall_delta = _round((after_avg5 or 0) - (before_avg5 or 0))
-
     before_scores = before.get("scores") or {}
     after_scores = after.get("scores") or {}
+    before_avg = effective_average(before.get("average_score"), before_scores)
+    after_avg = effective_average(after.get("average_score"), after_scores)
+    # A difference on the 1–4 rubric scale is shown on the 1–5 scale (× 4/3).
+    overall_delta = (
+        _round(delta_to_five(after_avg - before_avg))
+        if before_avg is not None and after_avg is not None
+        else None
+    )
+
     criteria = {}
+    skipped = []
     for cid in CRITERION_IDS:
         if cid in before_scores and cid in after_scores:
-            criteria[cid] = _round(float(after_scores[cid]) - float(before_scores[cid]))
+            left, right = numeric(before_scores[cid]), numeric(after_scores[cid])
+            if left is None or right is None:
+                skipped.append(cid)  # insufficient_data is never compared as 0 or 1
+                continue
+            criteria[cid] = _round(right - left)
 
     before_metrics = _metrics(before)
     after_metrics = _metrics(after)
@@ -170,7 +187,7 @@ def compare_lessons(before: dict, after: dict, language: str = "ru") -> dict:
         if worst_drop[1] <= -FLAT_SCORE:
             focus_id = worst_drop[0]
         else:
-            focus_id = min(CRITERION_IDS, key=lambda cid: float(after_scores.get(cid, 4)))
+            focus_id = min(criteria, key=lambda cid: (numeric(after_scores.get(cid)) or 5.0, CRITERION_IDS.index(cid)))
     focus = None
     if focus_id:
         label = CRITERION_LABELS[focus_id][lang]
@@ -182,6 +199,10 @@ def compare_lessons(before: dict, after: dict, language: str = "ru") -> dict:
         return text if text.endswith((".", "!", "?", "»")) else text + "."
 
     summary_parts = [_sentence(item["text"]) for item in improved[:2] + dipped[:1]]
+    if overall_delta is None:
+        summary_parts.insert(0, i["no_overall"])
+    if skipped:
+        summary_parts.append(i["skipped"].format(labels=", ".join(CRITERION_LABELS[cid][lang] for cid in skipped)))
     if focus:
         summary_parts.append(_sentence(focus["text"]))
     if not audio and (before_metrics or after_metrics):
@@ -196,9 +217,10 @@ def compare_lessons(before: dict, after: dict, language: str = "ru") -> dict:
             "grade": row.get("grade"),
             "material_type": row.get("material_type"),
             "created_at": row.get("created_at"),
-            "avg_score": display_score(row.get("average_score")),
-            "avg_score_raw": row.get("average_score"),
+            "avg_score": display_score(effective_average(row.get("average_score"), row.get("scores") or {})),
+            "avg_score_raw": effective_average(row.get("average_score"), row.get("scores") or {}),
             "scores": row.get("scores") or {},
+            "is_demo": bool(row.get("is_demo")),
             "has_audio": bool(_metrics(row)),
         }
 
@@ -209,6 +231,8 @@ def compare_lessons(before: dict, after: dict, language: str = "ru") -> dict:
             "avg_score": overall_delta,
             "avg_score_scale": 5,
             "criteria": criteria,
+            "criteria_scale": 4,
+            "skipped_criteria": skipped,
             "audio": audio,
         },
         "improved": improved,

@@ -159,7 +159,7 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         payload = response.json()
         self.assertEqual(payload["deltas"]["avg_score_scale"], 5)
-        self.assertAlmostEqual(payload["deltas"]["avg_score"], round((3.6-2.8)*5/4, 2))
+        self.assertAlmostEqual(payload["deltas"]["avg_score"], round((3.6-2.8)*4/3, 2))
         self.assertEqual(payload["deltas"]["criteria"]["engagement"], 2.0)
         self.assertEqual(payload["deltas"]["audio"]["student"], 12.0)
         self.assertTrue(any(item["id"] == "engagement" for item in payload["improved"]))
@@ -176,7 +176,7 @@ class CompareTests(unittest.TestCase):
         before = {"id": 1, "average_score": 2.4, "scores": {cid: 2 for cid in CRITERION_IDS}, "feedback": {}, "created_at": "a", "subject": "A", "grade": "7"}
         after = {"id": 2, "average_score": 3.2, "scores": {cid: (4 if cid == "engagement" else 2) for cid in CRITERION_IDS}, "feedback": {}, "created_at": "b", "subject": "A", "grade": "7"}
         result = compare.compare_lessons(before, after, "en")
-        self.assertEqual(result["deltas"]["avg_score"], round((3.2-2.4)*5/4, 2))
+        self.assertEqual(result["deltas"]["avg_score"], round((3.2-2.4)*4/3, 2))
         self.assertEqual(result["deltas"]["criteria"]["engagement"], 2.0)
         self.assertTrue(any(item["id"] == "engagement" for item in result["improved"]))
 
@@ -238,7 +238,7 @@ class ChatMigrationTests(unittest.TestCase):
 class WorkspaceUpgradeCopyTests(unittest.TestCase):
     def test_app_mentions_new_tools(self):
         body = TestClient(app).get("/app").text
-        self.assertIn("20261130-upgrades1", body)
+        self.assertIn("20261130-rubric11", body)
         self.assertIn("sample-bar", body)
         self.assertIn("compare-card", body)
         self.assertIn("share-modal", body)

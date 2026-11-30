@@ -33,7 +33,7 @@ class LandingRoutesTest(unittest.TestCase):
         self.assertIn('data-example-tab="school"', body)
         self.assertIn('data-example-tab="university"', body)
         self.assertIn('data-example-tab="online_courses"', body)
-        self.assertIn("20261130-upgrades1", body)
+        self.assertIn("20261130-rubric11", body)
         self.assertIn('class="previews bento-grid"', body)
         self.assertNotIn('id="analyze-form"', body)
         self.assertEqual(response.headers.get("cache-control"), "no-cache")

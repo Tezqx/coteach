@@ -3,7 +3,7 @@ const LEADERBOARD_I18N = {
   ru: {
     eyebrow: "Геймификация",
     title: "Рейтинг",
-    intro: "Живая таблица лидеров и все звания CoTeach. Средняя оценка показывается из 5.",
+    intro: "Живая таблица лидеров и все звания CoTeach. Место определяет качество практики (из 5), активность показана отдельно. Демо-разборы не учитываются.",
     leadersKicker: "Таблица лидеров",
     leadersTitle: "Кто сейчас впереди",
     livePill: "Живой рейтинг",
@@ -13,10 +13,10 @@ const LEADERBOARD_I18N = {
     filterOnline: "Онлайн-курсы",
     colPlace: "№",
     colTeacher: "Преподаватель",
-    colScore: "Средняя оценка",
+    colScore: "Качество практики",
     colContext: "Где преподаёт",
     colExperience: "Опыт",
-    colLessons: "Разборов",
+    colLessons: "Активность: уроков",
     contextSchool: "Школа",
     contextUniversity: "Университет",
     contextOnline: "Онлайн-курсы",
@@ -29,8 +29,8 @@ const LEADERBOARD_I18N = {
     emptyCta: "Разобрать урок",
     ranksKicker: "Таблица званий",
     ranksTitle: "Как учителя растут в CoTeach",
-    ranksFormula: "Рейтинг считается по среднему баллу и числу уникальных уроков. Первые 5 уроков — калибровка.",
-    ranksCalibration: "Калибровка",
+    ranksFormula: "Звание зависит только от качества практики за последние 10 уроков. Первые 5 уроков с оценкой формируют базовую линию.",
+    ranksCalibration: "Базовая линия формируется",
     scoreOutOf: "из 5",
     youLabel: "Вы",
     yourPlace: "Ваше место в этой таблице: {n}",
@@ -40,7 +40,7 @@ const LEADERBOARD_I18N = {
   kk: {
     eyebrow: "Геймификация",
     title: "Рейтинг",
-    intro: "Тірі көшбасшылар кестесі және CoTeach атақтары. Орташа баға 5 балдық шкаламен көрсетіледі.",
+    intro: "Тірі көшбасшылар кестесі және CoTeach атақтары. Орынды тәжірибе сапасы (5-тен) анықтайды, белсенділік бөлек көрсетіледі. Демо-талдаулар есептелмейді.",
     leadersKicker: "Көшбасшылар кестесі",
     leadersTitle: "Қазір кім алда",
     livePill: "Тірі рейтинг",
@@ -50,10 +50,10 @@ const LEADERBOARD_I18N = {
     filterOnline: "Онлайн-курстар",
     colPlace: "№",
     colTeacher: "Оқытушы",
-    colScore: "Орташа баға",
+    colScore: "Тәжірибе сапасы",
     colContext: "Қайда сабақ береді",
     colExperience: "Тәжірибе",
-    colLessons: "Талдаулар",
+    colLessons: "Белсенділік: сабақ",
     contextSchool: "Мектеп",
     contextUniversity: "Университет",
     contextOnline: "Онлайн-курстар",
@@ -66,8 +66,8 @@ const LEADERBOARD_I18N = {
     emptyCta: "Сабақты талдау",
     ranksKicker: "Атақтар кестесі",
     ranksTitle: "CoTeach-та мұғалімдер қалай өседі",
-    ranksFormula: "Рейтинг орташа ұпай мен бірегей сабақ санына байланысты. Алғашқы 5 сабақ — калибрлеу.",
-    ranksCalibration: "Калибрлеу",
+    ranksFormula: "Атақ тек соңғы 10 сабақтағы тәжірибе сапасына байланысты. Бағаланған алғашқы 5 сабақ бастапқы деңгейді қалыптастырады.",
+    ranksCalibration: "Бастапқы деңгей қалыптасуда",
     scoreOutOf: "5-тен",
     youLabel: "Сіз",
     yourPlace: "Осы кестедегі орныңыз: {n}",
@@ -77,7 +77,7 @@ const LEADERBOARD_I18N = {
   en: {
     eyebrow: "Gamification",
     title: "Leaderboard",
-    intro: "The live teacher leaderboard and every CoTeach rank. Averages are shown out of 5.",
+    intro: "The live teacher leaderboard and every CoTeach rank. Places follow practice quality (out of 5); activity is shown separately. Demo reviews do not count.",
     leadersKicker: "Teacher leaderboard",
     leadersTitle: "Who is ahead right now",
     livePill: "Live ranking",
@@ -87,10 +87,10 @@ const LEADERBOARD_I18N = {
     filterOnline: "Online courses",
     colPlace: "#",
     colTeacher: "Teacher",
-    colScore: "Average score",
+    colScore: "Practice quality",
     colContext: "Where they teach",
     colExperience: "Experience",
-    colLessons: "Reviews",
+    colLessons: "Activity: lessons",
     contextSchool: "School",
     contextUniversity: "University",
     contextOnline: "Online courses",
@@ -103,8 +103,8 @@ const LEADERBOARD_I18N = {
     emptyCta: "Review a lesson",
     ranksKicker: "Ranks table",
     ranksTitle: "How teachers level up in CoTeach",
-    ranksFormula: "Rating is based on your average score and the number of unique lessons. The first 5 lessons are calibration.",
-    ranksCalibration: "Calibration",
+    ranksFormula: "Your rank depends only on practice quality over your last 10 lessons. Your first 5 scored lessons form your baseline.",
+    ranksCalibration: "Baseline forming",
     scoreOutOf: "out of 5",
     youLabel: "You",
     yourPlace: "Your place in this table: {n}",
@@ -214,7 +214,7 @@ function renderAppLeaderboard() {
   }
   if (!wrap) return;
   if (!rows.length) { wrap.innerHTML = ""; return; }
-  const pretty = (value) => Number(value).toLocaleString(lang === "kk" ? "kk-KZ" : lang, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+  const pretty = (value) => (value == null ? "—" : Number(value).toLocaleString(lang === "kk" ? "kk-KZ" : lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
   wrap.innerHTML = `<table class="board-table">
     <thead>
       <tr>

@@ -5,6 +5,7 @@ from fastapi import HTTPException
 
 from . import coach, db
 from .profile import format_coach_context
+from .scoring import effective_average, to_five
 
 CHAT_SCHEMA = """
 CREATE TABLE IF NOT EXISTS lesson_chat_messages (
@@ -99,7 +100,9 @@ def _demo_reply(question: str, language: str) -> str:
 def _lesson_brief(analysis: dict, language: str) -> str:
     feedback = analysis.get("feedback") or {}
     scores = analysis.get("scores") or {}
-    score_bits = ", ".join(f"{key}={value}" for key, value in scores.items())
+    score_bits = ", ".join(
+        f"{key}={value if value is not None else 'insufficient data'}" for key, value in scores.items()
+    )
     strengths = "; ".join(
         (item.get("text") if isinstance(item, dict) else str(item))
         for item in (feedback.get("strengths") or [])[:3]
@@ -109,12 +112,35 @@ def _lesson_brief(analysis: dict, language: str) -> str:
         for item in (feedback.get("improvements") or [])[:3]
     )
     actions = "; ".join(str(item) for item in (feedback.get("micro_actions") or [])[:3])
-    return (
-        f"Language: {language}. Subject: {analysis.get('subject')}. Audience: {analysis.get('grade')}. "
-        f"Type: {analysis.get('material_type')}. Average (out of 4): {analysis.get('average_score')}. "
-        f"Scores: {score_bits}. Summary: {feedback.get('summary') or ''}. "
-        f"Strengths: {strengths}. Growth points: {improvements}. Next actions: {actions}."
-    )
+    average = effective_average(analysis.get("average_score"), scores)
+    overall = f"{to_five(average)} out of 5" if average is not None else "not given (too few observable criteria)"
+    parts = [
+        f"Language: {language}. Subject: {analysis.get('subject')}. Audience: {analysis.get('grade')}.",
+        f"Type: {analysis.get('material_type')}. Overall: {overall}.",
+        f"Criterion scores (1-4): {score_bits}.",
+        f"Summary: {feedback.get('summary') or ''}.",
+        f"Strengths: {strengths}. Growth points: {improvements}. Next actions: {actions}.",
+    ]
+    scope = feedback.get("analysis_scope") or {}
+    if isinstance(scope, dict) and scope.get("not_visible"):
+        parts.append("Not visible in this material: " + "; ".join(str(v) for v in scope["not_visible"]) + ".")
+    focus = feedback.get("main_focus") or {}
+    if isinstance(focus, dict) and focus.get("criterion"):
+        parts.append(f"Main focus: {focus.get('criterion')} — {focus.get('why') or ''}.")
+    micro = feedback.get("micro_action") or {}
+    if isinstance(micro, dict) and any(micro.values()):
+        parts.append(
+            f"Micro-action: when {micro.get('when') or '-'}; teacher {micro.get('teacher_says_or_does') or '-'}; "
+            f"learners {micro.get('students_do') or '-'}."
+        )
+    if feedback.get("rehearsal"):
+        parts.append(f"Rehearsal line: {feedback['rehearsal']}.")
+    check = feedback.get("success_check") or {}
+    if isinstance(check, dict) and any(check.values()):
+        parts.append(
+            f"Success check: teacher {check.get('teacher_action_check') or '-'}; learners {check.get('student_evidence_check') or '-'}."
+        )
+    return " ".join(parts)
 
 
 def reply(analysis: dict, account: dict, question: str, language: str = "ru") -> dict:
@@ -140,6 +166,8 @@ def reply(analysis: dict, account: dict, question: str, language: str = "ru") ->
                     "Write 1 short paragraph plus at most 3 concrete moves. "
                     f"Reply in {'Russian' if lang=='ru' else 'Kazakh' if lang=='kk' else 'English'}. "
                     "Do not invent scores or claim official evaluation. "
+                    "Keep the conversation anchored on the review's single main focus and micro-action; "
+                    "if a criterion was marked insufficient data, say what evidence would be needed instead of guessing. "
                     f"Teacher profile: {context or 'not specified'}. "
                     f"Lesson review: {_lesson_brief(analysis, lang)}"
                 ),

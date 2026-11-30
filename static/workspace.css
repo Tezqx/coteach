@@ -517,3 +517,31 @@ input[readonly] { background: #f5f7f1; color: #5e7066; }
   .compare-picks, .compare-pair, .compare-columns { grid-template-columns: 1fr; }
   .compare-arrow { display: none; }
 }
+
+/* Rubric v1.1: demo badges, insufficient data, coaching cards */
+.demo-badge { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: #f3ead6; color: #7a5a17; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+.na-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #eef0ec; color: #5b6663; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.rubric-item.is-na { background: #fafaf7; border-style: dashed; }
+.rubric-item.is-na .evidence { color: var(--muted); }
+.descriptor-details { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.descriptor-details summary { cursor: pointer; font-weight: 600; }
+.descriptor-details ol { margin: 6px 0 0; padding-left: 0; list-style: none; }
+.descriptor-details li { margin: 4px 0; line-height: 1.4; }
+.descriptor-details li.current { color: var(--ink); font-weight: 600; }
+.overall-line { margin: 4px 0 10px; font-size: 14px; }
+.overall-line .average { font-size: 20px; font-weight: 700; color: #0f766e; }
+.no-overall { color: var(--muted); font-style: italic; }
+.scope-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.scope-cols ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.focus-card { border-left: 4px solid #0f766e; }
+.focus-name { font-size: 17px; font-weight: 700; margin: 4px 0 8px; }
+.goal-link { font-size: 13px; color: var(--muted); }
+.micro-card { border-left: 4px solid var(--gold); }
+.micro-steps { display: grid; gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; }
+.micro-steps li { background: #f8f6ef; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
+.micro-steps li strong { display: block; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 2px; }
+.rehearsal { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; }
+.check-card .quote { font-style: italic; }
+.next-attempt { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.activity-heading { font-size: 14px; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
+@media (max-width: 720px) { .scope-cols { grid-template-columns: 1fr; } }

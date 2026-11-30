@@ -11,6 +11,7 @@ from typing import Any
 
 from . import coach
 from .profile import format_coach_context
+from .rubric import RUBRIC_VERSION, prompt_rubric_block
 from .schemas import (
     CRITERION_IDS,
     CRITERION_LABELS,
@@ -65,7 +66,12 @@ def suggest_focus(latest_scores: dict[str, int] | None, exclude: list[str] | Non
     if not latest_scores:
         return []
     pool = [cid for cid in CRITERION_IDS if cid not in (exclude or [])] or list(CRITERION_IDS)
-    ranked = sorted(pool, key=lambda cid: (latest_scores.get(cid, 4), CRITERION_IDS.index(cid)))
+    def level(cid: str) -> float:
+        value = latest_scores.get(cid)
+        # insufficient_data (None) is not "weak": rank it after every scored criterion.
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 5.0
+
+    ranked = sorted(pool, key=lambda cid: (level(cid), CRITERION_IDS.index(cid)))
     return ranked[:2]
 
 
@@ -182,7 +188,7 @@ def current_task(program: dict[str, Any], week_number: int) -> dict[str, Any]:
     return task
 
 
-def _format_previous_weeks(program: dict[str, Any]) -> str:
+def _format_previous_weeks(program: dict[str, Any], include_scores: bool = True) -> str:
     subs = program.get("submissions") or []
     if not subs:
         return "No previous weeks yet: this is the first weekly submission."
@@ -191,12 +197,15 @@ def _format_previous_weeks(program: dict[str, Any]) -> str:
     for sub in subs:
         fb = sub.get("feedback") or {}
         check = fb.get("task_check") or {}
-        focus_scores = ", ".join(f"{cid} {sub['scores'].get(cid, '?')}/4" for cid in focus)
+        focus_scores = ", ".join(
+            f"{cid} {sub['scores'].get(cid) if sub['scores'].get(cid) is not None else 'n/a'}/4" for cid in focus
+        )
         nxt = fb.get("next_task") or {}
+        score_text = f"Focus scores: {focus_scores}. Average {sub['average_score']}/4. " if include_scores else ""
         blocks.append(
             f"Week {sub['week_number']}: task was \"{sub['task'].get('task', '')}\". "
             f"Task check: {check.get('status', '?')} ({str(check.get('comment', ''))[:200]}). "
-            f"Focus scores: {focus_scores}. Average {sub['average_score']}/4. "
+            f"{score_text}"
             f"Teacher reflection: \"{sub.get('reflection', '')[:400]}\". "
             f"Coach summary: {str(fb.get('summary', ''))[:400]} "
             f"Micro-actions given: {'; '.join(fb.get('micro_actions') or [])}. "
@@ -224,12 +233,11 @@ def review_week(
         text = text[:MAX_WEEK_MATERIAL_CHARS] + "\n[...truncated...]"
     plan_weeks = program["plan"].get("weeks") or []
     upcoming = plan_weeks[week_number] if week_number < len(plan_weeks) else None
-    baseline = program.get("baseline") or {}
     schema = (
         "{\n"
         '  "summary": "3-5 sentences about this week\'s evidence, centred on the focus criteria",\n'
         '  "task_check": {"status": "done|partial|not_done", "comment": "was THIS week\'s assigned task carried out and how well, with evidence"},\n'
-        '  "rubric": [6 items, one per id: {"id": "objectives", "label": "string", "score": 1-4, "evidence": "short quote or observation"}],\n'
+        '  "rubric": [6 items, one per id: {"id": "objectives", "status": "scored|insufficient_data", "score": 1-4 or null, "evidence": "short quote or observation", "reason": "if insufficient_data: what this material cannot show"}],\n'
         '  "strengths": [{"text": "string", "evidence": "optional quote"}]  (1-3 items),\n'
         '  "improvements": [{"text": "string", "priority": "high|medium|low", "evidence": "optional quote"}]  (1-2 items),\n'
         '  "micro_actions": ["1-2 small observable actions for next week\'s lessons"],\n'
@@ -238,7 +246,7 @@ def review_week(
             if is_last
             else '  "next_task": {"focus": "string", "task": "next week\'s task, ADJUSTED to this week\'s result (easier if not done, harder if done well)", "evidence": "what to submit next week"},\n'
         )
-        + '  "progress_note": "2-4 sentences comparing with previous weeks and the baseline; name concrete changes"\n'
+        + '  "progress_note": "2-4 sentences on what changed in practice compared with previous weeks (no numbers); name concrete changes"\n'
         "}"
     )
     user = (
@@ -247,7 +255,7 @@ def review_week(
         f"Focus criteria: {', '.join(program['focus_criteria'])}.\n"
         f"Personal goal: {program.get('goal') or '-'}\n"
         f"Program overview: {program['plan'].get('overview', '')}\n"
-        f"Baseline scores before the program: {json.dumps(baseline.get('scores')) if baseline else 'none (week 1 is the baseline)'}\n\n"
+        "Score this week's evidence on its own. Previous scores are deliberately not shown (no anchoring).\n\n"
         f"THIS WEEK'S ASSIGNED TASK (week {week_number}): focus \"{task.get('focus')}\"; task \"{task.get('task')}\"; "
         f"evidence requested: \"{task.get('evidence')}\"\n"
         + (
@@ -255,8 +263,11 @@ def review_week(
             if upcoming
             else ""
         )
-        + f"\nPrevious weeks (chronological):\n{_format_previous_weeks(program)}\n\n"
-        f"Rubric criteria (score each 1-4: 1 not visible, 2 emerging, 3 solid, 4 strong exemplar):\n{_rubric_lines()}\n\n"
+        + f"\nPrevious weeks (chronological, coaching context only):\n{_format_previous_weeks(program, include_scores=False)}\n\n"
+        f"Rubric {RUBRIC_VERSION} with behavioural descriptors:\n{prompt_rubric_block()}\n\n"
+        "For each criterion: extract evidence, check it is observable in this material, match a descriptor "
+        "(mind the 2→3 boundary), look for counter-evidence, then score 1-4 or set status insufficient_data "
+        "with score null and a short reason. Never invent evidence.\n\n"
         f"Teacher's reflection for this week:\n---\n{reflection.strip() or '(no reflection provided)'}\n---\n\n"
         f"Submitted materials for this week:\n---\n{text}\n---\n\n"
         "Follow up explicitly on last week's micro-actions in progress_note when there are previous weeks.\n\n"
@@ -555,7 +566,8 @@ def _mock_scores(program: dict[str, Any], week_number: int) -> dict[str, int]:
     base = (program.get("baseline") or {}).get("scores") or {}
     scores = {}
     for cid in CRITERION_IDS:
-        start = int(base.get(cid, 2 if cid in focus or cid == "differentiation" else 3))
+        raw = base.get(cid)
+        start = int(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) else (2 if cid in focus or cid == "differentiation" else 3)
         if cid in focus:
             start = min(start, 2)
             gain = round((4 - start) * (week_number - 1) / (weeks - 1))
@@ -581,8 +593,9 @@ def _mock_week(program, week_number, task, material, reflection) -> WeekFeedback
     if subs:
         prev = subs[-1]
         prev_action = (prev.get("feedback") or {}).get("micro_actions") or ["—"]
+        before_value = prev["scores"].get(cid)
         progress = pack["progress_next"].format(
-            prev=prev_action[0].rstrip(". "), crit=crit, before=prev["scores"].get(cid, "?"), after=scores[cid]
+            prev=prev_action[0].rstrip(". "), crit=crit, before=before_value if before_value is not None else "—", after=scores[cid]
         )
     else:
         progress = pack["progress_first"]

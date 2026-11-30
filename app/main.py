@@ -20,6 +20,7 @@ from . import coach, db, program as growth
 from . import audio
 from . import accounts, account_routes, compare as lesson_compare, exports, lesson_chat, samples
 from . import profile as teacher_profile
+from . import rubric as rubric_defs
 from .extract import ExtractionError, extract_text
 from .schemas import LanguageCode, RUBRIC_CRITERIA, AnalyzeRequest, ProgramStartRequest
 
@@ -94,7 +95,13 @@ def config() -> dict:
 
 @app.get("/api/rubric")
 def rubric() -> list[dict]:
-    return RUBRIC_CRITERIA
+    # Same list shape as v1 (id/en/ru/kk) plus v1.1 descriptors for tooltips.
+    return rubric_defs.public_rubric()["criteria"]
+
+
+@app.get("/api/rubric/meta")
+def rubric_meta() -> dict:
+    return rubric_defs.public_rubric()
 
 
 @app.post("/api/analyze")
@@ -116,7 +123,16 @@ async def analyze(request: Request):
         )
 
     teacher = accounts.teacher(request)
-    history = db.get_recent_analyses(teacher["id"], limit=3)
+    demo = coach.is_demo_mode()
+    # Demo reviews never feed real history; in demo mode the canned coach may
+    # look at earlier demo reviews only to illustrate the progress note.
+    history = db.get_recent_analyses(teacher["id"], limit=3, include_demo=demo)
+    if demo:
+        source_mode = "demo"
+    elif db.is_sample_text(text):
+        source_mode = "sample"
+    else:
+        source_mode = "live"
     try:
         feedback = coach.analyze_material(
             teacher_name=teacher["name"],
@@ -145,20 +161,26 @@ async def analyze(request: Request):
         material_id=material_id,
         language=payload.language,
         feedback=feedback,
+        source_mode=source_mode,
     )
+    stored = db.get_analysis(analysis_id)
     return {
         "id": analysis_id,
-        "demo_mode": coach.is_demo_mode(),
+        "demo_mode": demo,
         "teacher": teacher,
         "material_id": material_id,
         "filename": filename,
-        "created_at": db.get_analysis(analysis_id)["created_at"],
+        "created_at": stored["created_at"],
         "language": payload.language,
         "subject": payload.subject,
         "grade": payload.grade,
         "material_type": payload.material_type,
         "average_score": feedback.average_score(),
+        "scored_count": feedback.scored_count(),
         "scores": feedback.scores_dict(),
+        "is_demo": stored["is_demo"],
+        "source_mode": stored["source_mode"],
+        "rubric_version": stored["rubric_version"],
         "feedback": feedback.model_dump(),
     }
 
@@ -209,7 +231,7 @@ async def analyze_audio(request: Request):
         feedback = await run_in_threadpool(
             coach.analyze_material, teacher_name=teacher["name"], language=payload.language,
             subject=payload.subject, grade=payload.grade, material_type="transcript", text=text,
-            history=db.get_recent_analyses(teacher["id"], limit=3),
+            history=db.get_recent_analyses(teacher["id"], limit=3),  # live only; audio needs a key
             **_coach_profile(request, payload.teaching_context),
         )
     except HTTPException:
@@ -364,7 +386,7 @@ async def start_program(request: Request):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     teacher = accounts.teacher(request)
-    latest = db.get_latest_analysis(teacher["id"])
+    latest = db.get_latest_analysis(teacher["id"], include_demo=coach.is_demo_mode())
     focus = list(payload.focus_criteria)
     focus_source = "teacher" if focus else "coach"
     try:
@@ -461,6 +483,7 @@ async def submit_week(program_id: int, request: Request):
             result=feedback.model_dump(),
             scores=feedback.scores_dict(),
             average_score=feedback.average_score(),
+            is_demo=coach.is_demo_mode(),
         )
     except Exception as exc:
         if "unique" in str(exc).lower():

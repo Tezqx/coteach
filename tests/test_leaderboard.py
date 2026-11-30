@@ -120,7 +120,7 @@ class LeaderboardApiTests(unittest.TestCase):
                 if row["username"] not in keep:
                     conn.execute("UPDATE accounts SET show_in_leaderboard=0 WHERE id=?", (row["id"],))
 
-        # 3.68/4 → 4.60/5; 3.20/4 → 4.00/5; same 4.60/5 with more lessons ranks higher.
+        # S5 = 1 + 4 × (S − 1) / 3: 3.68/4 → 4.6/5; 3.20/4 → 3.9/5; same 4.6/5 with more lessons ranks higher.
         _seed_lessons(aida_fields["username"], [3.68])
         _seed_lessons(bakyt_fields["username"], [3.20, 3.20])
         _seed_lessons(camila_fields["username"], [3.68, 3.68, 3.68])
@@ -134,7 +134,7 @@ class LeaderboardApiTests(unittest.TestCase):
         self.assertEqual(payload["entries"][0]["lessons_count"], 3)
         self.assertEqual(payload["entries"][1]["avg_score"], 4.6)
         self.assertEqual(payload["entries"][1]["lessons_count"], 1)
-        self.assertEqual(payload["entries"][2]["avg_score"], 4.0)
+        self.assertEqual(payload["entries"][2]["avg_score"], 3.9)
         self.assertEqual(payload["entries"][2]["lessons_count"], 2)
         self.assertEqual(payload["entries"][0]["teaching_context"], "school")
         self.assertEqual(payload["entries"][0]["experience_years"], "1-3")

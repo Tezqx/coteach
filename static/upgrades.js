@@ -21,7 +21,7 @@ const UPGRADES_I18N = {
     you: "Вы",
     coach: "Коуч",
     compareTitle: "Сравнить уроки",
-    compareIntro: "Выберите более ранний разбор («Было») и более поздний («Стало»), чтобы увидеть точную разницу в оценках и речи.",
+    compareIntro: "Выберите более ранний разбор («Было») и более поздний («Стало»), чтобы увидеть точную разницу в оценках и речи. Демо-разборы в сравнение по умолчанию не попадают.",
     compareBefore: "Было",
     compareAfter: "Стало",
     compareRun: "Сравнить уроки",
@@ -37,10 +37,10 @@ const UPGRADES_I18N = {
     shareCopyFail: "Не удалось скопировать текст — выделите его вручную.",
     shareCardKicker: "ИИ-коуч для роста учителя",
     shareLessons: "разобранных уроков",
-    shareScore: "средняя оценка",
+    shareScore: "качество практики",
     shareSite: "coteach-84g6.onrender.com",
-    shareCaption: "В CoTeach я — {rank}. Средняя оценка {score} / 5, разобрано уроков: {n}. Профессиональный рост после каждого занятия: coteach-84g6.onrender.com",
-    shareCalibration: "на калибровке",
+    shareCaption: "В CoTeach я — {rank}. Качество практики {score} / 5, разобрано уроков: {n}. Профессиональный рост после каждого занятия: coteach-84g6.onrender.com",
+    shareCalibration: "базовая линия формируется",
     contextSchool: "Школа",
     contextUniversity: "Университет",
     contextOnline: "Онлайн-курсы",
@@ -66,7 +66,7 @@ const UPGRADES_I18N = {
     you: "Сіз",
     coach: "Коуч",
     compareTitle: "Сабақтарды салыстыру",
-    compareIntro: "Ертерек талдауды («Бұрын») және кейінгісін («Кейін») таңдап, баға мен сөйлеудегі нақты айырманы көріңіз.",
+    compareIntro: "Ертерек талдауды («Бұрын») және кейінгісін («Кейін») таңдап, баға мен сөйлеудегі нақты айырманы көріңіз. Демо-талдаулар әдепкі салыстыруға кірмейді.",
     compareBefore: "Бұрын",
     compareAfter: "Кейін",
     compareRun: "Сабақтарды салыстыру",
@@ -82,10 +82,10 @@ const UPGRADES_I18N = {
     shareCopyFail: "Көшіру мүмкін болмады — мәтінді қолмен белгілеңіз.",
     shareCardKicker: "Мұғалім өсуіне арналған ЖИ-коуч",
     shareLessons: "талданған сабақ",
-    shareScore: "орташа баға",
+    shareScore: "тәжірибе сапасы",
     shareSite: "coteach-84g6.onrender.com",
-    shareCaption: "CoTeach-та мен — {rank}. Орташа бағам {score} / 5, талданған сабақ: {n}. Әр сабақтан кейінгі кәсіби өсу: coteach-84g6.onrender.com",
-    shareCalibration: "калибрлеуде",
+    shareCaption: "CoTeach-та мен — {rank}. Тәжірибе сапасы {score} / 5, талданған сабақ: {n}. Әр сабақтан кейінгі кәсіби өсу: coteach-84g6.onrender.com",
+    shareCalibration: "бастапқы деңгей қалыптасуда",
     contextSchool: "Мектеп",
     contextUniversity: "Университет",
     contextOnline: "Онлайн-курстар",
@@ -111,7 +111,7 @@ const UPGRADES_I18N = {
     you: "You",
     coach: "Coach",
     compareTitle: "Compare lessons",
-    compareIntro: "Pick an earlier review (Before) and a later one (After) to see the exact change in scores and talk time.",
+    compareIntro: "Pick an earlier review (Before) and a later one (After) to see the exact change in scores and talk time. Demo reviews are not selected by default.",
     compareBefore: "Before",
     compareAfter: "After",
     compareRun: "Compare lessons",
@@ -127,10 +127,10 @@ const UPGRADES_I18N = {
     shareCopyFail: "Could not copy the text — please copy it manually.",
     shareCardKicker: "An AI coach for teacher growth",
     shareLessons: "lessons reviewed",
-    shareScore: "average score",
+    shareScore: "practice quality",
     shareSite: "coteach-84g6.onrender.com",
-    shareCaption: "In CoTeach I am a {rank}. Average score {score} / 5, lessons reviewed: {n}. Professional growth after every lesson: coteach-84g6.onrender.com",
-    shareCalibration: "in calibration",
+    shareCaption: "In CoTeach I am a {rank}. Practice quality {score} / 5, lessons reviewed: {n}. Professional growth after every lesson: coteach-84g6.onrender.com",
+    shareCalibration: "baseline forming",
     contextSchool: "School",
     contextUniversity: "University",
     contextOnline: "Online courses",
@@ -157,14 +157,13 @@ function applyUpgradeCopy() {
   renderSamplePills();
 }
 
+// Honest 1–5 scale: 1 + 4 × (S − 1) / 3 (see rubric11.js).
 function scoreOutOfFive(value) {
-  if (value == null || Number.isNaN(Number(value))) return null;
-  return Math.round(Number(value) * 5 / 4 * 100) / 100;
+  return score5(value);
 }
 
 function formatScore5(value) {
-  const lang = upgradeLang();
-  return Number(value).toLocaleString(lang === "kk" ? "kk-KZ" : lang, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+  return formatScore5Value(value);
 }
 
 async function loadSamples() {
@@ -363,21 +362,26 @@ function fillCompareSelects(analyses) {
   const after = document.getElementById("compare-after");
   if (!before || !after) return;
   const lang = upgradeLang();
+  const demoText = r11();
   const options = [...(analyses || [])].map((item) => {
     const when = (typeof formatWhen === "function" ? formatWhen(item.created_at) : item.created_at) || "";
     const score = formatScore5(scoreOutOfFive(item.average_score));
-    const label = `${item.subject}, ${item.grade} · ${when} · ${score}/5`;
+    const tag = isDemoRow(item) ? ` · ${item.source_mode === "sample" ? demoText.sample : demoText.demo}` : "";
+    const label = `${item.subject}, ${item.grade} · ${when} · ${score}/5${tag}`;
     return `<option value="${esc(item.id)}">${esc(label)}</option>`;
   }).join("");
+  // Defaults: earliest and latest REAL reviews; demo reviews only if nothing else exists.
+  const real = (analyses || []).filter((item) => !isDemoRow(item));
+  const pool = real.length >= 2 ? real : (analyses || []);
   const previousBefore = before.value;
   const previousAfter = after.value;
   before.innerHTML = options;
   after.innerHTML = options;
   if (analyses.length >= 2) {
-    before.value = previousBefore && [...before.options].some((o) => o.value === previousBefore) ? previousBefore : String(analyses[0].id);
+    before.value = previousBefore && [...before.options].some((o) => o.value === previousBefore) ? previousBefore : String(pool[0].id);
     after.value = previousAfter && [...after.options].some((o) => o.value === previousAfter) && previousAfter !== before.value
       ? previousAfter
-      : String(analyses[analyses.length - 1].id);
+      : String(pool[pool.length - 1].id);
   }
   document.getElementById("compare-card")?.classList.toggle("hidden", analyses.length < 2);
 }
@@ -411,6 +415,7 @@ async function runCompare() {
 function deltaPill(value, unit) {
   const cls = value > 0 ? "is-up" : value < 0 ? "is-down" : "is-flat";
   const digits = unit === "%" ? 1 : 2;
+  if (value == null) return "";
   const text = `${value > 0 ? "+" : ""}${Number(value).toFixed(digits).replace(/\.?0+$/, "")}${unit || ""}`;
   return `<span class="delta-pill ${cls}">${esc(text)}</span>`;
 }
@@ -436,7 +441,7 @@ function renderCompare(data) {
       <article>
         <p class="eyebrow">${esc(pack.compareAfter)}</p>
         <h3>${esc(after.subject || "")}, ${esc(after.grade || "")}</h3>
-        <p><strong>${esc(formatScore5(after.avg_score))}</strong> <span>/ 5</span> ${deltaPill((data.deltas || {}).avg_score || 0)}</p>
+        <p><strong>${esc(formatScore5(after.avg_score))}</strong> <span>/ 5</span> ${(data.deltas || {}).avg_score == null ? "" : deltaPill(data.deltas.avg_score)}</p>
       </article>
     </div>
     <p class="compare-summary">${esc(data.summary || "")}</p>
@@ -472,7 +477,7 @@ function sharePayload(profile) {
   const rank = (profile && profile.rank) || {};
   const titles = (typeof ac === "function" && ac().ranks) || [];
   const rankTitle = rank.level == null ? pack.shareCalibration : (titles[rank.level] || rank.title || pack.shareCalibration);
-  const average = scoreOutOfFive(profile && profile.average_score);
+  const average = profile && profile.quality_score != null ? profile.quality_score : scoreOutOfFive(profile && profile.average_score);
   return {
     name: account.display_name || "",
     rank: rankTitle,

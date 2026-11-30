@@ -11,7 +11,9 @@ from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
 from .accounts import DISPLAY_SCORE_MAX, STORED_SCORE_MAX, display_score
+from .rubric import INSUFFICIENT_LABEL, MIN_SCORED_CRITERIA
 from .schemas import CRITERION_LABELS
+from .scoring import effective_average, numeric
 
 FONTS_DIR = Path(__file__).resolve().parent / "fonts"
 REGULAR = FONTS_DIR / "DejaVuSans.ttf"
@@ -44,6 +46,23 @@ COPY = {
         "kazakh_note": f"Поддержка казахского алфавита: {KAZAKH_ALPHABET}",
         "of4": "из 4",
         "of5": "из 5",
+        "scope": "Границы анализа",
+        "source": "Что проанализировано",
+        "visible": "Видно в материале",
+        "not_visible": "Не видно в материале",
+        "focus": "Главный фокус",
+        "why": "Почему это важно",
+        "goal": "Связь с целью роста",
+        "micro": "Микродействие на следующий урок",
+        "when": "Когда",
+        "teacher_does": "Что говорит / делает преподаватель",
+        "students_do": "Что делают учащиеся",
+        "rehearsal": "Фраза или задание для репетиции",
+        "check": "Как проверить эффект",
+        "teacher_check": "Действие преподавателя",
+        "student_check": "Свидетельство у учащихся",
+        "next_attempt": "Что принести в следующий раз",
+        "no_overall": f"Общая оценка не выставлена: оценено меньше {MIN_SCORED_CRITERIA} критериев.",
     },
     "kk": {
         "title": "CoTeach сабақ талдауы",
@@ -67,6 +86,23 @@ COPY = {
         "kazakh_note": f"Қазақ әліпбиі: {KAZAKH_ALPHABET}",
         "of4": "4-тен",
         "of5": "5-тен",
+        "scope": "Талдау шекарасы",
+        "source": "Не талданды",
+        "visible": "Материалда көрінеді",
+        "not_visible": "Материалда көрінбейді",
+        "focus": "Басты фокус",
+        "why": "Неліктен маңызды",
+        "goal": "Даму мақсатымен байланыс",
+        "micro": "Келесі сабаққа микроәрекет",
+        "when": "Қашан",
+        "teacher_does": "Оқытушы не айтады / істейді",
+        "students_do": "Оқушылар не істейді",
+        "rehearsal": "Жаттығуға арналған фраза не тапсырма",
+        "check": "Әсерін қалай тексеру",
+        "teacher_check": "Оқытушы әрекеті",
+        "student_check": "Оқушылардағы дәлел",
+        "next_attempt": "Келесі жолы не әкелу керек",
+        "no_overall": f"Жалпы баға қойылмады: {MIN_SCORED_CRITERIA}-тен аз критерий бағаланды.",
     },
     "en": {
         "title": "CoTeach lesson review",
@@ -90,6 +126,23 @@ COPY = {
         "kazakh_note": f"Kazakh alphabet support: {KAZAKH_ALPHABET}",
         "of4": "out of 4",
         "of5": "out of 5",
+        "scope": "Scope of this analysis",
+        "source": "What was analysed",
+        "visible": "Visible in the material",
+        "not_visible": "Not visible in the material",
+        "focus": "Main focus",
+        "why": "Why it matters",
+        "goal": "Link to your growth goal",
+        "micro": "Micro-action for the next lesson",
+        "when": "When",
+        "teacher_does": "What the teacher says / does",
+        "students_do": "What learners do",
+        "rehearsal": "Phrase or task to rehearse",
+        "check": "How to check the effect",
+        "teacher_check": "Teacher action",
+        "student_check": "Learner evidence",
+        "next_attempt": "What to bring next time",
+        "no_overall": f"No overall score: fewer than {MIN_SCORED_CRITERIA} criteria could be scored.",
     },
 }
 
@@ -103,7 +156,7 @@ def _pack(analysis: dict, language: str | None = None) -> dict:
     if lang not in COPY:
         lang = "ru"
     feedback = analysis.get("feedback") or {}
-    raw = analysis.get("average_score")
+    raw = effective_average(analysis.get("average_score"), analysis.get("scores") or {})
     audio = feedback.get("audio_analysis") or analysis.get("audio_analysis") or {}
     metrics = audio.get("metrics") or {}
     return {
@@ -124,6 +177,69 @@ def _pack(analysis: dict, language: str | None = None) -> dict:
 
 def _safe(value) -> str:
     return str(value or "").replace("\r\n", "\n").strip()
+
+
+def _criterion_line(item: dict, lang: str) -> tuple[str, str]:
+    """('Label: 3/4' or 'Label: Insufficient data', detail text)."""
+    label = item.get("label") or (CRITERION_LABELS.get(item.get("id"), {}) or {}).get(lang) or item.get("id")
+    score = numeric(item.get("score"))
+    if score is None:
+        reason = _safe(item.get("reason"))
+        return f"{label}: {INSUFFICIENT_LABEL.get(lang, INSUFFICIENT_LABEL['ru'])}", reason
+    return f"{label}: {int(score)}/{STORED_SCORE_MAX:.0f}", _safe(item.get("evidence"))
+
+
+def _score_line(data: dict) -> str:
+    i = data["i"]
+    if data["avg5"] is None:
+        return i["no_overall"]
+    return f"{i['score']}: {data['avg5']:.1f} / {DISPLAY_SCORE_MAX:.0f} ({data['avg4']:.2f} {i['of4']})"
+
+
+def _coaching_sections(feedback: dict, i: dict, lang: str) -> list[tuple[str, list[str]]]:
+    """v1.1 coaching blocks. Old records simply have none of these keys."""
+    out: list[tuple[str, list[str]]] = []
+    scope = feedback.get("analysis_scope") or {}
+    if isinstance(scope, dict) and any(scope.get(k) for k in ("source", "visible", "not_visible")):
+        lines = []
+        if scope.get("source"):
+            lines.append(f"{i['source']}: {_safe(scope['source'])}")
+        if scope.get("visible"):
+            lines.append(f"{i['visible']}: " + "; ".join(_safe(v) for v in scope["visible"]))
+        if scope.get("not_visible"):
+            lines.append(f"{i['not_visible']}: " + "; ".join(_safe(v) for v in scope["not_visible"]))
+        out.append((i["scope"], lines))
+    focus = feedback.get("main_focus") or {}
+    if isinstance(focus, dict) and (focus.get("criterion") or focus.get("why")):
+        label = (CRITERION_LABELS.get(focus.get("criterion"), {}) or {}).get(lang) or focus.get("criterion") or ""
+        lines = [label] if label else []
+        if focus.get("why"):
+            lines.append(f"{i['why']}: {_safe(focus['why'])}")
+        if focus.get("evidence"):
+            lines.append(f"«{_safe(focus['evidence'])}»")
+        if focus.get("goal_link"):
+            lines.append(f"{i['goal']}: {_safe(focus['goal_link'])}")
+        out.append((i["focus"], lines))
+    micro = feedback.get("micro_action") or {}
+    if isinstance(micro, dict) and any(micro.get(k) for k in ("when", "teacher_says_or_does", "students_do")):
+        lines = []
+        for key, title in (("when", i["when"]), ("teacher_says_or_does", i["teacher_does"]), ("students_do", i["students_do"])):
+            if micro.get(key):
+                lines.append(f"{title}: {_safe(micro[key])}")
+        out.append((i["micro"], lines))
+    if feedback.get("rehearsal"):
+        out.append((i["rehearsal"], [_safe(feedback["rehearsal"])]))
+    check = feedback.get("success_check") or {}
+    if isinstance(check, dict) and any(check.values()):
+        lines = []
+        if check.get("teacher_action_check"):
+            lines.append(f"{i['teacher_check']}: {_safe(check['teacher_action_check'])}")
+        if check.get("student_evidence_check"):
+            lines.append(f"{i['student_check']}: {_safe(check['student_evidence_check'])}")
+        out.append((i["check"], lines))
+    if feedback.get("next_attempt"):
+        out.append((i["next_attempt"], [_safe(feedback["next_attempt"])]))
+    return out
 
 
 def _audio_rows(metrics: dict, i: dict) -> list[tuple[str, str]]:
@@ -190,13 +306,12 @@ def build_pdf(analysis: dict, language: str | None = None) -> bytes:
     pdf.multi_cell(0, 6, meta)
     pdf.ln(2)
 
-    if data["avg5"] is not None:
-        pdf.set_font("DejaVu", "B", 13)
-        pdf.set_text_color(11, 110, 79)
-        pdf.set_x(pdf.l_margin)
-        pdf.multi_cell(0, 7, f"{i['score']}: {data['avg5']:.2f} / {DISPLAY_SCORE_MAX} ({data['avg4']:.2f} {i['of4']})")
-        pdf.set_text_color(17, 24, 39)
-        pdf.ln(2)
+    pdf.set_font("DejaVu", "B", 13)
+    pdf.set_text_color(11, 110, 79)
+    pdf.set_x(pdf.l_margin)
+    pdf.multi_cell(0, 7, _score_line(data))
+    pdf.set_text_color(17, 24, 39)
+    pdf.ln(2)
 
     def heading(text: str):
         pdf.ln(2)
@@ -214,17 +329,23 @@ def build_pdf(analysis: dict, language: str | None = None) -> bytes:
         pdf.ln(1)
 
     feedback = data["feedback"]
+    coaching = _coaching_sections(feedback, i, data["lang"])
+    scope = [block for block in coaching if block[0] == i["scope"]]
+    for title, lines in scope:
+        heading(title)
+        for line in lines:
+            body(line)
     heading(i["summary"])
     body(feedback.get("summary") or "")
 
     heading(i["criteria"])
     for item in feedback.get("rubric") or []:
-        label = item.get("label") or (CRITERION_LABELS.get(item.get("id"), {}) or {}).get(data["lang"]) or item.get("id")
+        title, detail = _criterion_line(item, data["lang"])
         pdf.set_font("DejaVu", "B", 10)
         pdf.set_x(pdf.l_margin)
-        pdf.multi_cell(0, 5.5, f"{label}: {item.get('score')}/{STORED_SCORE_MAX:.0f}")
-        if item.get("evidence"):
-            body(item["evidence"])
+        pdf.multi_cell(0, 5.5, title)
+        if detail:
+            body(detail)
 
     heading(i["strengths"])
     for item in feedback.get("strengths") or []:
@@ -238,9 +359,15 @@ def build_pdf(analysis: dict, language: str | None = None) -> bytes:
         evidence = item.get("evidence") if isinstance(item, dict) else ""
         body(f"• {text}" + (f"\n  «{evidence}»" if evidence else ""))
 
-    heading(i["actions"])
-    for item in feedback.get("micro_actions") or []:
-        body(f"• {_safe(item)}")
+    for title, lines in [block for block in coaching if block[0] != i["scope"]]:
+        heading(title)
+        for line in lines:
+            body(line)
+
+    if not feedback.get("micro_action"):
+        heading(i["actions"])
+        for item in feedback.get("micro_actions") or []:
+            body(f"• {_safe(item)}")
 
     plan = feedback.get("development_plan") or {}
     if plan:
@@ -291,11 +418,10 @@ def build_docx(analysis: dict, language: str | None = None) -> bytes:
 
     meta = " · ".join(part for part in (data["teacher"], data["subject"], data["grade"], data["material_type"], data["created_at"]) if part)
     doc.add_paragraph(meta)
-    if data["avg5"] is not None:
-        score = doc.add_paragraph()
-        run = score.add_run(f"{i['score']}: {data['avg5']:.2f} / {DISPLAY_SCORE_MAX} ({data['avg4']:.2f} {i['of4']})")
-        run.bold = True
-        run.font.color.rgb = RGBColor(0x0B, 0x6E, 0x4F)
+    score = doc.add_paragraph()
+    run = score.add_run(_score_line(data))
+    run.bold = True
+    run.font.color.rgb = RGBColor(0x0B, 0x6E, 0x4F)
 
     def section(title: str):
         p = doc.add_paragraph()
@@ -304,17 +430,23 @@ def build_docx(analysis: dict, language: str | None = None) -> bytes:
         run.font.size = Pt(14)
         run.font.color.rgb = RGBColor(0x0B, 0x6E, 0x4F)
 
+    coaching = _coaching_sections(feedback, i, data["lang"])
+    for title, lines in [block for block in coaching if block[0] == i["scope"]]:
+        section(title)
+        for line in lines:
+            doc.add_paragraph(line, style="List Bullet")
+
     section(i["summary"])
     doc.add_paragraph(_safe(feedback.get("summary")))
 
     section(i["criteria"])
     for item in feedback.get("rubric") or []:
-        label = item.get("label") or (CRITERION_LABELS.get(item.get("id"), {}) or {}).get(data["lang"]) or item.get("id")
+        title, detail = _criterion_line(item, data["lang"])
         p = doc.add_paragraph()
-        run = p.add_run(f"{label}: {item.get('score')}/{STORED_SCORE_MAX:.0f}")
+        run = p.add_run(title)
         run.bold = True
-        if item.get("evidence"):
-            ev = doc.add_paragraph(_safe(item["evidence"]))
+        if detail:
+            ev = doc.add_paragraph(detail)
             ev.paragraph_format.left_indent = Pt(12)
 
     section(i["strengths"])
@@ -332,9 +464,15 @@ def build_docx(analysis: dict, language: str | None = None) -> bytes:
         if isinstance(item, dict) and item.get("evidence"):
             doc.add_paragraph(f"«{item['evidence']}»")
 
-    section(i["actions"])
-    for item in feedback.get("micro_actions") or []:
-        doc.add_paragraph(_safe(item), style="List Bullet")
+    for title, lines in [block for block in coaching if block[0] != i["scope"]]:
+        section(title)
+        for line in lines:
+            doc.add_paragraph(line)
+
+    if not feedback.get("micro_action"):
+        section(i["actions"])
+        for item in feedback.get("micro_actions") or []:
+            doc.add_paragraph(_safe(item), style="List Bullet")
 
     plan = feedback.get("development_plan") or {}
     if plan:

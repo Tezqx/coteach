@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from . import db
 from . import profile as teacher_profile
+from .scoring import effective_average, quality_rating, to_five
 
 COOKIE = "coteach_session"
 ITERATIONS = 600_000
@@ -264,9 +265,12 @@ def update_profile(account: dict, payload: ProfileUpdate) -> dict:
 def profile(account: dict, timezone_offset: int = 0) -> dict:
     offset = max(-840, min(840, timezone_offset))
     with db.connect() as conn:
-        lessons = [dict(r) for r in conn.execute("SELECT a.id,a.created_at,a.average_score,m.text,m.subject,m.grade FROM analyses a JOIN materials m ON m.id=a.material_id WHERE a.teacher_id=? ORDER BY a.created_at,a.id", (account["teacher_id"],)).fetchall()]
-        weeks = [dict(r) for r in conn.execute("SELECT w.id,w.created_at,w.average_score,w.material_text AS text,p.subject,p.grade FROM program_weeks w JOIN programs p ON p.id=w.program_id WHERE p.teacher_id=? ORDER BY w.created_at,w.id", (account["teacher_id"],)).fetchall()]
+        lessons_all = [dict(r) for r in conn.execute("SELECT a.id,a.created_at,a.average_score,a.scores_json,COALESCE(a.is_demo,0) AS is_demo,m.text,m.subject,m.grade FROM analyses a JOIN materials m ON m.id=a.material_id WHERE a.teacher_id=? ORDER BY a.created_at,a.id", (account["teacher_id"],)).fetchall()]
+        weeks_all = [dict(r) for r in conn.execute("SELECT w.id,w.created_at,w.average_score,w.scores_json,COALESCE(w.is_demo,0) AS is_demo,w.material_text AS text,p.subject,p.grade FROM program_weeks w JOIN programs p ON p.id=w.program_id WHERE p.teacher_id=? ORDER BY w.created_at,w.id", (account["teacher_id"],)).fetchall()]
         completed = conn.execute("SELECT COUNT(*) AS n FROM programs WHERE teacher_id=? AND status='completed'", (account["teacher_id"],)).fetchone()["n"]
+    # Demo and one-click sample reviews can be opened, but never count as practice.
+    lessons = [row for row in lessons_all if not int(row.get("is_demo") or 0)]
+    weeks = [row for row in weeks_all if not int(row.get("is_demo") or 0)]
     events = lessons + weeks
     zone = timezone(timedelta(minutes=offset))
     today = datetime.now(zone).date()
@@ -281,21 +285,35 @@ def profile(account: dict, timezone_offset: int = 0) -> dict:
         streak += 1
         cursor -= timedelta(days=1)
     progression = derive_progression(events)
+    scores = []
+    for row in lessons:
+        value = effective_average(row["average_score"], row.get("scores_json"))
+        if value is not None:
+            scores.append({"created_at": row["created_at"], "average_score": value, "score5": to_five(value)})
     return {"account": public_account(account), "lessons": len(lessons), "weeks": len(weeks), "completed_programs": completed,
+        "demo_lessons": len(lessons_all) - len(lessons),
         "active_days": len(counts), "streak": streak, "activity": activity,
-        "scores": [{"created_at": row["created_at"], "average_score": row["average_score"]} for row in lessons], **progression}
+        "scores": scores, **progression}
 
 
 
-# Calibrated gamification ranks. rating = 25 × average_on_4 × experience coefficient.
+# Gamification ranks, rubric v1.1. Rank = practice QUALITY only:
+#   quality S = mean overall score (1–4) of the teacher's most recent
+#   QUALITY_WINDOW unique, non-demo lessons that have an overall score;
+#   rating Q = 100 × (S − 1) / 3 (0–100), i.e. Q = 25 × (S5 − 1) on the 1–5 scale.
+# Activity (unique lessons, streak, programs) is shown separately and only gates
+# the baseline: the first BASELINE_LESSONS scored lessons form the baseline.
 # Keep this table and rank_for_score() in lockstep — landing, leaderboard and profiles all use them.
 STORED_SCORE_MAX = 4.0
 DISPLAY_SCORE_MAX = 5.0
-RATING_PER_POINT = 25
-EXPERIENCE_CAP = 20
-CALIBRATION_LESSONS = 5
+QUALITY_WINDOW = 10
+CALIBRATION_LESSONS = 5  # historical name; "baseline" lessons in the UI
+BASELINE_LESSONS = CALIBRATION_LESSONS
+EXPERIENCE_CAP = QUALITY_WINDOW  # kept for API compatibility (ranks catalog)
 RANK_MAX_RATING = 100
 RANK_THRESHOLDS = (0, 25, 40, 50, 65, 80, 95)
+# Same thresholds on the public 1–5 quality scale (S5 = 1 + Q / 25).
+RANK_THRESHOLDS_S5 = tuple(round(1 + t / 25, 1) for t in RANK_THRESHOLDS)
 RANK_IDS = ("beginner", "practitioner", "docent", "teacher", "professor", "academic", "legend")
 RANK_ICONS = ("sprout", "notebook-pen", "book-open", "sun", "graduation-cap", "flame", "star")
 RANK_COLORS = ("#648149", "#A47C49", "#5B7C4A", "#0F625B", "#0B6E4F", "#0A4F48", "#C9A227")
@@ -306,7 +324,7 @@ RANK_TITLES = {
 }
 RANK_DESCRIPTIONS = {
     "ru": [
-        "Старт пути: вы уже в игре, как только выходите из калибровки.",
+        "Старт пути: звание появляется, как только сформирована базовая линия.",
         "Первые устойчивые привычки и заметный рост в практике.",
         "Уверенный преподаватель, который держит структуру занятия.",
         "Сильная, стабильная практика и ясная обратная связь ученикам.",
@@ -315,7 +333,7 @@ RANK_DESCRIPTIONS = {
         "Вершина рейтинга CoTeach: стабильно выдающиеся уроки.",
     ],
     "kk": [
-        "Жолдың басы: калибрлеуден шыққаннан сіз ойынды бастайсыз.",
+        "Жолдың басы: бастапқы деңгей қалыптасқан соң атақ пайда болады.",
         "Алғашқы тұрақты әдеттер және тәжірибедегі айқын өсу.",
         "Сабақ құрылымын ұстайтын сенімді оқытушы.",
         "Мықты, тұрақты тәжірибе және айқын кері байланыс.",
@@ -324,7 +342,7 @@ RANK_DESCRIPTIONS = {
         "CoTeach рейтингінің шыңы: тұрақты үздік сабақтар.",
     ],
     "en": [
-        "The starting rank, unlocked once calibration is complete.",
+        "The starting rank, unlocked once your baseline is formed.",
         "Early, steady habits and visible growth in your practice.",
         "A confident teacher who holds the structure of a session.",
         "Strong, consistent practice and clear feedback to learners.",
@@ -334,22 +352,20 @@ RANK_DESCRIPTIONS = {
     ],
 }
 RANK_CRITERIA = {
-    "ru": ["Рейтинг 0–25", "Рейтинг выше 25 и ниже 40", "Рейтинг 40–49", "Рейтинг 50–64", "Рейтинг 65–79", "Рейтинг 80–94", "Рейтинг 95–100"],
-    "kk": ["Рейтинг 0–25", "Рейтинг 25-тен жоғары және 40-тан төмен", "Рейтинг 40–49", "Рейтинг 50–64", "Рейтинг 65–79", "Рейтинг 80–94", "Рейтинг 95–100"],
-    "en": ["Rating 0–25", "Rating above 25 and below 40", "Rating 40–49", "Rating 50–64", "Rating 65–79", "Rating 80–94", "Rating 95–100"],
+    "ru": ["Качество 1,0–2,0 из 5", "Качество выше 2,0 и ниже 2,6", "Качество 2,6–2,9", "Качество 3,0–3,5", "Качество 3,6–4,1", "Качество 4,2–4,7", "Качество 4,8–5,0"],
+    "kk": ["Сапа 1,0–2,0 (5-тен)", "Сапа 2,0-ден жоғары және 2,6-дан төмен", "Сапа 2,6–2,9", "Сапа 3,0–3,5", "Сапа 3,6–4,1", "Сапа 4,2–4,7", "Сапа 4,8–5,0"],
+    "en": ["Quality 1.0–2.0 of 5", "Quality above 2.0 and below 2.6", "Quality 2.6–2.9", "Quality 3.0–3.5", "Quality 3.6–4.1", "Quality 4.2–4.7", "Quality 4.8–5.0"],
 }
 RANK_FORMULA = {
-    "ru": "Рейтинг = 25 × средний балл (из 4) × (0,6 + 0,4 × min(число уникальных уроков / 20; 1)). Первые 5 уникальных уроков — калибровка: звание ещё не присваивается. Повторный разбор того же материала обновляет оценку, но не добавляет опыт. В таблице лидеров средний балл показывается по шкале 5 (4,0 из 4 = 5,0 из 5).",
-    "kk": "Рейтинг = 25 × орташа ұпай (4-тен) × (0,6 + 0,4 × min(бірегей сабақ саны / 20; 1)). Алғашқы 5 бірегей сабақ — калибрлеу: атақ әлі берілмейді. Бір материалды қайта талдау ұпайды жаңартады, тәжірибені арттырмайды. Көшбасшылар кестесінде орташа ұпай 5 балдық шкаламен көрсетіледі (4,0 / 4 = 5,0 / 5).",
-    "en": "Rating = 25 × average score (out of 4) × (0.6 + 0.4 × min(unique lessons / 20; 1)). The first 5 unique lessons are calibration: a rank is not assigned yet. Re-reviewing the same material updates its score without adding experience. The leaderboard shows averages on a 5-point scale (4.0 / 4 = 5.0 / 5).",
+    "ru": "Звание зависит только от качества практики: среднего балла (из 5) за последние 10 уникальных уроков, без демо-разборов и примеров. Балл урока = 1 + 4 × (средний балл по рубрике − 1) / 3, критерии с «недостаточно данных» не учитываются. Рейтинг качества = 25 × (балл из 5 − 1), от 0 до 100. Активность (число уроков, дни подряд, программы) показывается отдельно и не повышает звание. Первые 5 уроков с оценкой формируют базовую линию — звание появляется после них. Повторный разбор того же материала обновляет его оценку, но не добавляет урок.",
+    "kk": "Атақ тек тәжірибе сапасына байланысты: соңғы 10 бірегей сабақтың орташа ұпайы (5-тен), демо-талдаулар мен үлгілерсіз. Сабақ ұпайы = 1 + 4 × (рубрика бойынша орташа ұпай − 1) / 3, «дерек жеткіліксіз» критерийлері есептелмейді. Сапа рейтингі = 25 × (5-тен ұпай − 1), 0-ден 100-ге дейін. Белсенділік (сабақ саны, қатарынан күндер, бағдарламалар) бөлек көрсетіледі және атақты көтермейді. Бағаланған алғашқы 5 сабақ бастапқы деңгейді қалыптастырады — атақ солардан кейін пайда болады. Бір материалды қайта талдау ұпайды жаңартады, бірақ сабақ қоспайды.",
+    "en": "Your rank depends only on practice quality: the average score (out of 5) of your last 10 unique lessons, excluding demo reviews and sample lessons. A lesson's score = 1 + 4 × (rubric average − 1) / 3; criteria marked \u201cinsufficient data\u201d are skipped. Quality rating = 25 × (score out of 5 − 1), from 0 to 100. Activity (lessons, streak, programs) is shown separately and never raises your rank. Your first 5 scored lessons form your baseline; the rank appears after them. Re-reviewing the same material updates its score without adding a lesson.",
 }
 
 
 def display_score(average: float | None) -> float | None:
-    """Convert a stored rubric average (max 4) to the public 5-point scale."""
-    if average is None:
-        return None
-    return round(float(average) * DISPLAY_SCORE_MAX / STORED_SCORE_MAX, 2)
+    """Stored rubric average (1–4) → public 1–5 scale: 1 + 4 × (S − 1) / 3, one decimal."""
+    return to_five(average)
 
 
 def rank_public(rank: dict, language: str = "ru") -> dict:
@@ -376,19 +392,25 @@ def ranks_catalog() -> dict:
             "id": rank_id,
             "icon": RANK_ICONS[level],
             "color": RANK_COLORS[level],
-            "min_rating": thresholds[level] if level != 1 else thresholds[level],  # documented in criteria
+            "min_rating": thresholds[level],  # documented in criteria
             "threshold": thresholds[level],
             "next_threshold": thresholds[level + 1] if level < 6 else None,
+            "threshold_score5": RANK_THRESHOLDS_S5[level],
+            "next_threshold_score5": RANK_THRESHOLDS_S5[level + 1] if level < 6 else None,
             "title": {code: titles[level] for code, titles in RANK_TITLES.items()},
             "description": {code: texts[level] for code, texts in RANK_DESCRIPTIONS.items()},
             "criteria": {code: texts[level] for code, texts in RANK_CRITERIA.items()},
         })
     return {
         "calibration_lessons": CALIBRATION_LESSONS,
+        "baseline_lessons": BASELINE_LESSONS,
+        "quality_window": QUALITY_WINDOW,
         "stored_score_max": STORED_SCORE_MAX,
         "display_score_max": DISPLAY_SCORE_MAX,
+        "display_score_min": 1.0,
         "rating_max": RANK_MAX_RATING,
         "experience_cap": EXPERIENCE_CAP,
+        "rank_basis": "quality",
         "formula": dict(RANK_FORMULA),
         "levels": levels,
     }
@@ -402,13 +424,15 @@ def _events_by_teacher() -> tuple[list[dict], dict[int, list[dict]]]:
                FROM accounts"""
         ).fetchall()]
         lessons = [dict(r) for r in conn.execute(
-            """SELECT a.teacher_id, a.id, a.created_at, a.average_score, m.text, m.subject, m.grade
+            """SELECT a.teacher_id, a.id, a.created_at, a.average_score, a.scores_json, m.text, m.subject, m.grade
                FROM analyses a JOIN materials m ON m.id = a.material_id
+               WHERE COALESCE(a.is_demo, 0) = 0
                ORDER BY a.created_at, a.id"""
         ).fetchall()]
         weeks = [dict(r) for r in conn.execute(
-            """SELECT p.teacher_id, w.id, w.created_at, w.average_score, w.material_text AS text, p.subject, p.grade
+            """SELECT p.teacher_id, w.id, w.created_at, w.average_score, w.scores_json, w.material_text AS text, p.subject, p.grade
                FROM program_weeks w JOIN programs p ON p.id = w.program_id
+               WHERE COALESCE(w.is_demo, 0) = 0
                ORDER BY w.created_at, w.id"""
         ).fetchall()]
     grouped: dict[int, list[dict]] = {}
@@ -430,7 +454,7 @@ def leaderboard(context: str | None = None, limit: int = 20, current_account: di
         if not events:
             continue
         progression = derive_progression(events)
-        if not progression["unique_lessons"]:
+        if not progression["unique_lessons"] or progression["average_score"] is None:
             continue
         visible = bool(int(account.get("show_in_leaderboard") or 0))
         scored.append({
@@ -442,7 +466,9 @@ def leaderboard(context: str | None = None, limit: int = 20, current_account: di
             "primary_subject": account.get("primary_subject"),
             "avg_score": display_score(progression["average_score"]),
             "avg_score_raw": progression["average_score"],
+            "quality_score": progression["quality_score"],
             "lessons_count": progression["unique_lessons"],
+            "quality_lessons": progression["quality_lessons"],
             "rank": rank_public(progression["rank"], language),
             "visible": visible,
         })
@@ -463,7 +489,7 @@ def leaderboard(context: str | None = None, limit: int = 20, current_account: di
     for index, row in enumerate(visible_rows[:limit], start=1):
         entry = {key: row[key] for key in (
             "display_name", "teaching_context", "experience_years", "primary_subject",
-            "avg_score", "lessons_count", "rank",
+            "avg_score", "quality_score", "lessons_count", "quality_lessons", "rank",
         )}
         entry["position"] = index
         entry["is_current"] = bool(current_account and row["account_id"] == current_account["id"])
@@ -474,45 +500,72 @@ def leaderboard(context: str | None = None, limit: int = 20, current_account: di
         "context": context or "all",
         "limit": limit,
         "scale": DISPLAY_SCORE_MAX,
+        "sort": "quality",
         "current_user_position": position,
         "live": True,
     }
 
 
 def rank_for_score(average: float | None, count: int) -> dict:
-    coefficient = 0.6 + 0.4 * min(count / EXPERIENCE_CAP, 1)
-    rating = round(RATING_PER_POINT * (average or 0) * coefficient, 8)
+    """Rank from practice quality only.
+
+    `average` is the quality average on the 1–4 rubric scale; `count` is the
+    number of scored unique lessons and only gates the baseline.
+    """
+    rating = round(quality_rating(average) or 0.0, 8) if average is not None else 0.0
+    rating = max(0.0, min(float(RANK_MAX_RATING), rating))
+    quality5 = display_score(average)
     calibration = max(0, CALIBRATION_LESSONS - count)
     if calibration:
-        return {"level": None, "rating": round(rating, 2), "coefficient": round(coefficient, 2), "calibration_remaining": calibration,
-            "next_rating": None, "progress": round(100 * count / CALIBRATION_LESSONS)}
+        return {"level": None, "rating": round(rating, 2), "quality_score": quality5, "calibration_remaining": calibration,
+            "baseline_remaining": calibration, "next_rating": None, "progress": round(100 * count / CALIBRATION_LESSONS)}
     thresholds = list(RANK_THRESHOLDS)
     level = 0
     for n, threshold in enumerate(thresholds[1:], 1):
-        if (rating > threshold if n == 1 else rating >= threshold):
+        if (rating > threshold if n == 1 else rating >= threshold - 1e-9):
             level = n
     next_rating = thresholds[level + 1] if level < len(thresholds) - 1 else None
     progress = 100 if next_rating is None else round(100 * max(0, rating - thresholds[level]) / (next_rating - thresholds[level]))
-    return {"level": level, "rating": round(rating, 2), "coefficient": round(coefficient, 2), "calibration_remaining": 0,
-        "next_rating": next_rating, "progress": min(100, progress)}
+    return {"level": level, "rating": round(rating, 2), "quality_score": quality5, "calibration_remaining": 0,
+        "baseline_remaining": 0, "next_rating": next_rating,
+        "next_score5": RANK_THRESHOLDS_S5[level + 1] if level < len(thresholds) - 1 else None,
+        "progress": min(100, progress)}
+
+
+def _quality(latest: dict[str, tuple[str, float | None]]) -> tuple[float | None, int]:
+    """Mean of the most recent QUALITY_WINDOW scored unique lessons, and the scored count."""
+    scored = sorted(((stamp, value) for stamp, value in latest.values() if value is not None), reverse=True)
+    window = [value for _stamp, value in scored[:QUALITY_WINDOW]]
+    if not window:
+        return None, 0
+    return sum(window) / len(window), len(scored)
 
 
 def derive_progression(events: list[dict]) -> dict:
     # Identical normalized text + subject + grade represents the same lesson.
-    # A re-review updates its score; it cannot manufacture more experience.
-    scores = {}
-    total = 0.0
+    # A re-review updates its score; it cannot manufacture more lessons.
+    # Demo/sample events (is_demo) never count.
+    latest: dict[str, tuple[str, float | None]] = {}
     unlocked = -1
     for event in sorted(events, key=lambda item: (item["created_at"], item.get("id", 0))):
+        if int(event.get("is_demo") or 0):
+            continue
         text = re.sub(r"^===.*?===\s*", "", event["text"], flags=re.MULTILINE)
         normalized = " ".join(text.casefold().split())
         identity = token_hash(f"{event['subject'].strip().casefold()}\0{event['grade'].strip()}\0{normalized}")
-        total -= scores.get(identity, 0)
-        scores[identity] = event["average_score"]
-        total += event["average_score"]
-        rank = rank_for_score(total / len(scores), len(scores))
+        value = effective_average(event.get("average_score"), event.get("scores_json"))
+        latest[identity] = (f"{event['created_at']}\0{int(event.get('id', 0)):012d}", value)
+        quality, scored = _quality(latest)
+        rank = rank_for_score(quality, scored)
         if rank["level"] is not None:
             unlocked = max(unlocked, rank["level"])
-    average = total / len(scores) if scores else None
-    return {"unique_lessons": len(scores), "average_score": round(average, 4) if average is not None else None,
-        "rank": rank_for_score(average, len(scores)), "unlocked_levels": list(range(unlocked + 1))}
+    quality, scored = _quality(latest)
+    return {
+        "unique_lessons": len(latest),
+        "quality_lessons": scored,
+        "quality_window": QUALITY_WINDOW,
+        "average_score": round(quality, 4) if quality is not None else None,
+        "quality_score": display_score(quality),
+        "rank": rank_for_score(quality, scored),
+        "unlocked_levels": list(range(unlocked + 1)),
+    }

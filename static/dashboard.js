@@ -39,16 +39,18 @@ function renderDashboard() {
   const i = dt();
   const { analyses, program, name } = dashboardData;
   const latest = analyses.at(-1);
-  const score = a => a?.average_score == null ? null : Number(a.average_score);
-  const lastScore = score(latest);
-  const diff = analyses.length > 1 && lastScore !== null && score(analyses[0]) !== null ? lastScore - score(analyses[0]) : null;
-  const number = n => new Intl.NumberFormat({ ru: "ru-RU", kk: "kk-KZ", en: "en-GB" }[state.lang], { maximumFractionDigits: 2 }).format(n);
+  // Stats use real (non-demo) reviews with an overall score, on the 1–5 scale.
+  const real = analyses.filter(a => !isDemoRow(a) && a.average_score != null);
+  const score = a => a?.average_score == null ? null : score5(a.average_score);
+  const lastScore = real.length ? score(real.at(-1)) : null;
+  const diff = real.length > 1 && lastScore !== null && score(real[0]) !== null ? Math.round((lastScore - score(real[0])) * 10) / 10 : null;
+  const number = n => new Intl.NumberFormat({ ru: "ru-RU", kk: "kk-KZ", en: "en-GB" }[state.lang], { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n);
   $("home-stats").innerHTML = [
     ["files", name && dashboardData.loaded ? analyses.length : "—", i.total, ""],
-    ["chart-no-axes-combined", lastScore !== null ? number(lastScore) : "—", i.latest, lastScore !== null ? i.outOf : i.noScore],
+    ["chart-no-axes-combined", lastScore !== null ? number(lastScore) : "—", i.latest, lastScore !== null ? r11().outOf5 : i.noScore],
     ["trending-up", diff === null ? "—" : `${diff > 0 ? "+" : ""}${number(diff)}`, i.change, diff === null ? i.noComparison : ""]
   ].map(([icon, value, label, note]) => `<article class="stat-card"><i data-lucide="${icon}"></i><div><small>${esc(label)}</small><strong>${esc(value)}</strong><span>${esc(note)}</span></div></article>`).join("");
-  $("home-recent").innerHTML = !name ? dashboardEmpty(i.needName, i.needNameText, "hand") : !analyses.length ? dashboardEmpty(i.noHistory, i.noHistoryText) : [...analyses].reverse().slice(0, 4).map(a => `<button type="button" class="lesson-row" data-open-analysis="${esc(a.id)}"><span class="lesson-icon"><i data-lucide="file-text"></i></span><span class="lesson-info"><strong>${esc(a.subject)} · ${esc(a.grade)}</strong><small>${esc(t().types[a.material_type] || a.material_type)}</small></span><time>${esc(formatWhen(a.created_at))}</time><span class="pill pill-done">${esc(i.ready)}</span><i data-lucide="arrow-up-right"></i></button>`).join("");
+  $("home-recent").innerHTML = !name ? dashboardEmpty(i.needName, i.needNameText, "hand") : !analyses.length ? dashboardEmpty(i.noHistory, i.noHistoryText) : [...analyses].reverse().slice(0, 4).map(a => `<button type="button" class="lesson-row" data-open-analysis="${esc(a.id)}"><span class="lesson-icon"><i data-lucide="file-text"></i></span><span class="lesson-info"><strong>${esc(a.subject)} · ${esc(a.grade)} ${demoBadgeHtml(a)}</strong><small>${esc(t().types[a.material_type] || a.material_type)}</small></span><time>${esc(formatWhen(a.created_at))}</time><span class="pill pill-done">${esc(i.ready)}</span><i data-lucide="arrow-up-right"></i></button>`).join("");
   $("home-tip").textContent = latest?.micro_actions?.[0] || i.defaultTip;
   const box = $("home-program");
   if (program) {

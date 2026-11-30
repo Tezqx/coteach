@@ -40,7 +40,7 @@ const I18N = {
     audienceMixed: "Mixed group",
     schoolGrade: "Grade",
     summary: "Summary",
-    rubric: "Rubric (1–4)",
+    rubric: "Rubric (1–4) with descriptors",
     strengths: "Strengths",
     improvements: "Areas to grow",
     microActions: "Micro-actions for the next lesson",
@@ -100,7 +100,7 @@ const I18N = {
     audienceMixed: "Смешанная группа",
     schoolGrade: "Класс",
     summary: "Краткий обзор",
-    rubric: "Рубрика (1–4)",
+    rubric: "Рубрика (1–4) с дескрипторами",
     strengths: "Сильные стороны",
     improvements: "Зоны роста",
     microActions: "Микродействия на следующий урок",
@@ -160,7 +160,7 @@ const I18N = {
     audienceMixed: "Аралас топ",
     schoolGrade: "Сынып",
     summary: "Қысқаша шолу",
-    rubric: "Рубрика (1–4)",
+    rubric: "Рубрика (1–4), дескрипторлармен",
     strengths: "Күшті жақтары",
     improvements: "Дамыту бағыттары",
     microActions: "Келесі сабаққа микроәрекеттер",
@@ -427,17 +427,9 @@ function renderFeedback(result) {
     materialType: typeLabel,
     when: formatWhen(result.created_at),
   });
-  const avg = result.average_score != null ? Number(result.average_score).toFixed(2) : "";
-
-  const rubricHtml = (fb.rubric || []).map((item) => `
-    <article class="rubric-item">
-      <div class="rubric-head">
-        <strong>${esc(item.label || item.id)}</strong>
-        <div class="score s${esc(item.score)}">${esc(item.score)}</div>
-      </div>
-      <p class="evidence">${esc(item.evidence || "")}</p>
-    </article>
-  `).join("");
+  const rubricHtml = (fb.rubric || []).map((item) => rubricItemHtml(item)).join("");
+  const coaching = coachingCardsHtml(fb);
+  const hasMicroAction = Boolean(fb.micro_action && (fb.micro_action.when || fb.micro_action.teacher_says_or_does || fb.micro_action.students_do));
 
   const strengths = (fb.strengths || []).map((item) => `
     <li>
@@ -472,13 +464,16 @@ function renderFeedback(result) {
   $("feedback").innerHTML = `
     <article class="card">
       <div class="accent-bar"></div>
-      <h2 class="card-heading"><i data-lucide="clipboard-check"></i> ${esc(i.summary)}</h2>
-      <p class="meta">${esc(meta)} · ${esc(i.average)}: <span class="average">${esc(avg)} / 4</span></p>
+      <h2 class="card-heading"><i data-lucide="clipboard-check"></i> ${esc(i.summary)} ${demoBadgeHtml(result)}</h2>
+      <p class="meta">${esc(meta)}</p>
+      <p class="overall-line">${overallScoreHtml(result)}</p>
       <p class="summary">${esc(fb.summary || "")}</p>
     </article>
+    ${coaching.scope}
+    ${coaching.focus}
     <article class="card">
       <h2 class="card-heading"><i data-lucide="layout-grid"></i> ${esc(i.rubric)}</h2>
-      <div class="rubric">${rubricHtml}</div>
+      <div class="rubric" id="rubric-grid">${rubricHtml}</div>
     </article>
     <article class="card">
       <h2 class="card-heading"><i data-lucide="sprout" class="icon-gold"></i> ${esc(i.strengths)}</h2>
@@ -488,10 +483,10 @@ function renderFeedback(result) {
       <h2 class="card-heading"><i data-lucide="trending-up"></i> ${esc(i.improvements)}</h2>
       <ul class="list">${improvements}</ul>
     </article>
-    <article class="card">
+    ${hasMicroAction ? "" : `<article class="card">
       <h2 class="card-heading"><i data-lucide="zap" class="icon-gold"></i> ${esc(i.microActions)}</h2>
       <div class="actions">${actions}</div>
-    </article>
+    </article>`}
     <article class="card">
       <h2 class="card-heading"><i data-lucide="calendar-days"></i> ${esc(i.plan)}</h2>
       <div class="plan">${week(i.week1, plan.week1)}${week(i.week2, plan.week2)}</div>
@@ -502,6 +497,15 @@ function renderFeedback(result) {
     </article>
   `;
   $("feedback").classList.remove("hidden");
+  if (!rubric11State.criteria) {
+    loadRubricMeta().then(() => {
+      const grid = $("rubric-grid");
+      if (grid && state.lastResult === result) {
+        grid.innerHTML = (fb.rubric || []).map((item) => rubricItemHtml(item)).join("");
+        refreshIcons();
+      }
+    });
+  }
   renderAudioAnalysis(result);
   refreshIcons();
   if (typeof mountLessonTools === "function") mountLessonTools(result);
@@ -557,7 +561,9 @@ async function analyze(event) {
   }
 }
 
-function renderChart(analyses) {
+function renderChart(allAnalyses) {
+  // Demo / sample reviews and reviews without an overall score stay out of progress charts.
+  const analyses = (allAnalyses || []).filter((a) => !isDemoRow(a));
   const canvas = $("score-chart");
   const labels = analyses.map((a, idx) => formatWhen(a.created_at) || `#${idx + 1}`);
   const colors = {
@@ -584,7 +590,7 @@ function renderChart(analyses) {
   }));
   datasets.push({
     label: i.average,
-    data: analyses.map((a) => a.average_score),
+    data: analyses.map((a) => (a.average_score == null ? null : a.average_score)),
     borderColor: colors.average,
     borderDash: [5, 4],
     backgroundColor: "transparent",
@@ -633,8 +639,8 @@ async function loadProgress(event) {
     $("history-list").innerHTML = `<h2 class="card-heading"><i data-lucide="history"></i> ${esc(i.historyTitle)}</h2>` +
       [...analyses].reverse().map((a) => `
         <button type="button" class="card history-item" data-analysis-id="${esc(a.id)}">
-          <strong>${esc(a.subject)}, ${esc(a.grade)}</strong>
-          <div class="meta">${esc(i.types[a.material_type] || a.material_type)} · ${esc(formatWhen(a.created_at))} · ${esc(i.average)} ${esc(Number(a.average_score).toFixed(2))}</div>
+          <strong>${esc(a.subject)}, ${esc(a.grade)}</strong> ${demoBadgeHtml(a)}
+          <div class="meta">${esc(i.types[a.material_type] || a.material_type)} · ${esc(formatWhen(a.created_at))} · ${esc(i.average)} ${esc(formatScore5Value(score5(a.average_score)))} / 5</div>
           <div>${esc(a.summary || "")}</div>
         </button>
       `).join("");
