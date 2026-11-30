@@ -14,7 +14,7 @@
   --radius: 22px;
   --nav-h: 72px;
   --font: "Inter", "Segoe UI", system-ui, sans-serif;
-  --display: "Newsreader", "Times New Roman", serif;
+  --display: "Inter", "Segoe UI", system-ui, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -254,10 +254,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
   margin: 0;
   font-family: var(--display);
   font-optical-sizing: auto;
-  font-weight: 500;
+  font-weight: 650;
   font-size: clamp(2.35rem, 4.6vw, 4.35rem);
-  line-height: 1.06;
-  letter-spacing: -0.035em;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   color: var(--ink);
 }
 
@@ -350,9 +350,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .contact-card h3 {
   margin: 0;
   font-family: var(--display);
-  font-weight: 500;
+  font-weight: 650;
   letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: 1.15;
   font-size: 1.55rem;
 }
 
@@ -398,8 +398,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .score-label strong {
   font-family: var(--display);
   font-size: 2rem;
-  font-weight: 550;
-  letter-spacing: -0.04em;
+  font-weight: 650;
+  letter-spacing: -0.03em;
   line-height: 1;
 }
 .score-label span { color: var(--muted); font-size: 13px; font-weight: 600; }
@@ -543,9 +543,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .section h2 {
   margin: 0;
   font-family: var(--display);
-  font-weight: 500;
+  font-weight: 650;
   font-size: clamp(2rem, 3.6vw, 3.15rem);
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   line-height: 1.1;
 }
 .section-dek {
@@ -559,7 +559,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
   margin: 0 0 28px;
   font-family: var(--display);
   font-size: clamp(1.45rem, 2.4vw, 2rem);
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.35;
   letter-spacing: -0.03em;
   max-width: 28em;
@@ -665,8 +665,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   display: block;
   font-family: var(--display);
   font-size: 3rem;
-  font-weight: 500;
-  letter-spacing: -0.06em;
+  font-weight: 650;
+  letter-spacing: -0.03em;
   color: var(--emerald);
   line-height: 1;
   margin-bottom: 28px;
@@ -802,9 +802,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   margin: 0;
   font-family: var(--display);
   font-size: 1.45rem;
-  font-weight: 500;
+  font-weight: 650;
   letter-spacing: -0.03em;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 .example-meta {
   margin: 6px 0 0;
@@ -825,8 +825,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .example-score strong {
   font-family: var(--display);
   font-size: 2.15rem;
-  font-weight: 550;
-  letter-spacing: -0.04em;
+  font-weight: 650;
+  letter-spacing: -0.03em;
 }
 .example-score small {
   margin-top: 2px;

@@ -1,6 +1,6 @@
 /* CoTeach workspace: desktop sidebar, focused lesson form, live growth overview. */
 :root { --gold: #b58b32; --muted: #697572; --ink: #223330; --line: #e5e8e2; --shadow: none; --radius: 18px; }
-body { font-family: "Segoe UI", "Noto Sans", system-ui, sans-serif; font-size: 15px; }
+body { font-family: "Inter", "Segoe UI", system-ui, sans-serif; font-size: 15px; }
 button, input, textarea, select { font: inherit; }
 button { color: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
@@ -32,7 +32,7 @@ svg { width: 21px; height: 21px; flex-shrink: 0; }
 .lang-switch button { padding: 6px 12px; font-size: 12px; border-radius: 30px; }
 .page-heading { margin: 0 0 26px; }
 .eyebrow { font-size: 10px; font-weight: 650; letter-spacing: .12em; color: #8b723d; }
-.page-heading h1 { font-size: clamp(25px, 2.5vw, 38px); line-height: 1.22; letter-spacing: -.04em; margin: 10px 0 10px; color: #21332e; font-weight: 650; }
+.page-heading h1 { font-size: clamp(25px, 2.5vw, 38px); line-height: 1.1; letter-spacing: -0.03em; margin: 10px 0 10px; color: #21332e; font-weight: 650; }
 .page-heading p { margin: 0; color: var(--muted); font-size: 14px; }
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(260px, 1fr); gap: 24px; align-items: start; }
 .dashboard-grid > *, .dashboard-aside { min-width: 0; }
@@ -219,7 +219,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--teal); }
 .session-pending > .sidebar, .session-pending > .page, .session-pending > .skip-link { display: none; }
 .auth-screen { min-height: 100vh; max-width: 1180px; padding: 55px 40px; margin: auto; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: 100px; }
 .auth-story .wordmark { margin: 0 0 90px; font-size: 32px; }
-.auth-story h1 { font-size: clamp(30px,4vw,49px); line-height: 1.15; font-weight: 650; margin: 20px 0; letter-spacing: -.04em; }
+.auth-story h1 { font-size: clamp(30px,4vw,49px); line-height: 1.1; font-weight: 650; margin: 20px 0; letter-spacing: -0.03em; }
 .auth-story > p { max-width: 390px; color: var(--muted); font-size: 17px; line-height: 1.8; }
 .auth-story-note { display: flex; align-items: center; gap: 14px; margin-top: 65px; max-width: 380px; color: #597560; font-size: 13px; line-height: 1.6; }
 .auth-story-note svg { width: 34px; height: 34px; }
@@ -230,7 +230,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--teal); }
 .auth-tabs { display: flex; gap: 6px; background: #f3f5ef; padding: 4px; border-radius: 8px; }
 .auth-tabs button { flex: 1; border: 0; background: transparent; padding: 10px; border-radius: 5px; cursor: pointer; font-size: 13px; }
 .auth-tabs button[aria-pressed='true'] { background: white; color: var(--teal); font-weight: 650; }
-.auth-card h2 { font-size: 26px; letter-spacing: -.03em; margin-bottom: 8px; }
+.auth-card h2 { font-size: 26px; font-weight: 650; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 8px; }
 .auth-subtitle { color: var(--muted); font-size: 13px; margin-bottom: 25px; }
 #auth-form label { margin-bottom: 17px; font-size: 12px; }
 #auth-form small { font-size: 10px; color: var(--muted); font-weight: 400; }
