@@ -57,3 +57,23 @@ A simple deploy works with the same code:
 - **Env vars:** set `LLM_PROVIDER`, `LLM_MODEL`, and `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in the service dashboard. Optionally set `GEMINI_FALLBACK_MODELS` (comma-separated) if you want to override the default fallbacks `gemini-3-flash-preview,gemini-3.5-flash-lite`. A `Procfile` is included.
 
 Persist the `data/` folder (SQLite) if you want teacher progress to survive redeploys. This prototype uses a local file database; it is not a multi-instance production setup.
+
+## Email verification and password reset (optional)
+
+CoTeach sends two kinds of email through the Brevo transactional HTTP API: a
+verification link after registration (valid 24 h) and a password reset link
+(valid 1 h, single use, signs the account out everywhere). Render free
+instances block SMTP ports, which is why mail goes over HTTPS.
+
+Set these environment variables to turn it on:
+
+- `BREVO_API_KEY`: API key from Brevo (SMTP & API, API Keys).
+- `MAIL_FROM`: sender address verified in Brevo (Senders, Domains & Dedicated IPs).
+- `MAIL_FROM_NAME`: optional, defaults to `CoTeach`.
+- `PUBLIC_BASE_URL`: optional, defaults to `https://coteach-84g6.onrender.com`; used in links.
+
+Without `BREVO_API_KEY` and `MAIL_FROM` the features are inert: nobody is asked
+to verify, and `/forgot-password` explains that email is unavailable. Accounts
+that existed before this feature are marked as verified by the startup migration.
+The mail backend lives in `app/mailer.py`; another provider only needs a class
+with a `send(message)` method.

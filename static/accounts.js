@@ -53,6 +53,7 @@ function applyAccountLanguage() {
     $("tab-profile").setAttribute("aria-label", `${i.profile}: ${accountState.user.display_name}`);
     if ($("view-profile") && !$("view-profile").classList.contains("hidden")) loadProfile();
   }
+  if (typeof updateVerifyBanner === "function") updateVerifyBanner();
 }
 function showAuthStep(step) {
   accountState.step = step;
@@ -79,6 +80,7 @@ function authMode(register) {
   $("auth-password").minLength = register ? 8 : 1;
   $("auth-password").autocomplete = register ? "new-password" : "current-password";
   $("password-hint").classList.toggle("hidden", !register);
+  $("auth-forgot")?.classList.toggle("hidden", register);
   $("auth-login-tab").setAttribute("aria-pressed", String(!register)); $("auth-register-tab").setAttribute("aria-pressed", String(register));
   showError($("auth-error"), "");
   showAuthStep(1);
@@ -327,7 +329,7 @@ function renderAccountProfile(data) {
       </form>
     </article>
     <div class="profile-overview">
-      <article class="card profile-identity"><div class="profile-avatar">${esc(data.account.display_name.slice(0,1).toUpperCase())}</div><h2>${esc(data.account.display_name)}</h2><p>@${esc(data.account.username)}</p><span>${esc(data.account.email)}</span></article>
+      <article class="card profile-identity"><div class="profile-avatar">${esc(data.account.display_name.slice(0,1).toUpperCase())}</div><h2>${esc(data.account.display_name)}</h2><p>@${esc(data.account.username)}</p><span>${esc(data.account.email)}</span>${typeof verifiedBadgeHtml === "function" ? verifiedBadgeHtml() : ""}</article>
       <article class="card rank-card">
         <span class="eyebrow">${esc(i.rankTitle)}</span><h2>${rank.level === null ? '<i data-lucide="hourglass"></i>' : rankBadge(rank.level)}${esc(name)}</h2>
         <div class="rating-summary"><div><strong>${number(rank.rating)}<small>/100</small></strong><span>${esc(i.ratingLabel)}</span></div><div><strong>${data.quality_score == null ? '—' : number(data.quality_score)}<small>/5</small></strong><span>${esc(i.averageLabel)}</span></div><div><strong>${data.unique_lessons}</strong><span>${esc(i.experience)}</span></div></div>

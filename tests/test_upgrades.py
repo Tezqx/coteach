@@ -238,7 +238,7 @@ class ChatMigrationTests(unittest.TestCase):
 class WorkspaceUpgradeCopyTests(unittest.TestCase):
     def test_app_mentions_new_tools(self):
         body = TestClient(app).get("/app").text
-        self.assertIn("20261130-rubric11", body)
+        self.assertIn("20261201-rubric11-mail", body)
         self.assertIn("sample-bar", body)
         self.assertIn("compare-card", body)
         self.assertIn("share-modal", body)

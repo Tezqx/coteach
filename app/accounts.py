@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
 
-from . import db
+from . import db, mailer
 from . import profile as teacher_profile
 from .scoring import effective_average, quality_rating, to_five
 
@@ -113,6 +113,12 @@ def public_account(row: dict) -> dict:
     except (TypeError, ValueError):
         data["show_in_leaderboard"] = bool(flag)
     data["needs_onboarding"] = not bool(data.get("teaching_context"))
+    verified = _row_get(row, "email_verified", 1)
+    try:
+        data["email_verified"] = bool(int(verified)) if verified is not None else False
+    except (TypeError, ValueError):
+        data["email_verified"] = bool(verified)
+    data["mail_enabled"] = mailer.enabled()
     return data
 
 

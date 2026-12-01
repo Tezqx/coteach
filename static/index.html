@@ -8,19 +8,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261130-rubric11-pptx-inter" />
-  <link rel="stylesheet" href="/static/workspace.css?v=20261130-rubric11-pptx-inter" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261201-rubric11-mail-inter" />
+  <link rel="stylesheet" href="/static/workspace.css?v=20261201-rubric11-mail-inter" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
-  <script src="/static/rubric11.js?v=20261130-rubric11-pptx" defer></script>
-  <script src="/static/program.js?v=20261130-rubric11-pptx" defer></script>
-  <script src="/static/dashboard.js?v=20261130-rubric11-pptx" defer></script>
-  <script src="/static/audio.js?v=20261130-rubric11-pptx" defer></script>
-  <script src="/static/accounts.js?v=20261130-rubric11-pptx" defer></script>
-  <script src="/static/leaderboard.js?v=20261130-rubric11-pptx" defer></script>
-  <script src="/static/app.js?v=20261130-rubric11-pptx" defer></script>
-  <script src="/static/upgrades.js?v=20261130-rubric11-pptx" defer></script>
-  <script src="/static/improve_pptx.js?v=20261130-rubric11-pptx" defer></script>
+  <script src="/static/rubric11.js?v=20261201-rubric11-mail" defer></script>
+  <script src="/static/program.js?v=20261201-rubric11-mail" defer></script>
+  <script src="/static/dashboard.js?v=20261201-rubric11-mail" defer></script>
+  <script src="/static/audio.js?v=20261201-rubric11-mail" defer></script>
+  <script src="/static/accounts.js?v=20261201-rubric11-mail" defer></script>
+  <script src="/static/email_auth.js?v=20261201-rubric11-mail" defer></script>
+  <script src="/static/leaderboard.js?v=20261201-rubric11-mail" defer></script>
+  <script src="/static/app.js?v=20261201-rubric11-mail" defer></script>
+  <script src="/static/upgrades.js?v=20261201-rubric11-mail" defer></script>
+  <script src="/static/improve_pptx.js?v=20261201-rubric11-mail" defer></script>
 </head>
 <body class="session-pending">
   <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
@@ -33,7 +34,7 @@
         <div id="auth-credentials">
           <div id="register-fields" class="hidden"><label><span data-acopy="displayName"></span><input id="auth-name" autocomplete="name" maxlength="100" /></label><label><span data-acopy="username"></span><input id="auth-username" autocomplete="username" minlength="3" maxlength="32" pattern="[a-zA-Z0-9_][a-zA-Z0-9_.-]{2,31}" /><small data-acopy="usernameHint"></small></label><label><span data-acopy="email"></span><input id="auth-email" type="email" autocomplete="email" maxlength="254" /></label></div>
           <label id="login-identifier-field"><span data-acopy="identifier"></span><input id="auth-identifier" autocomplete="username" maxlength="254" required /></label>
-          <label><span data-acopy="password"></span><input id="auth-password" type="password" autocomplete="current-password" maxlength="128" required /><small id="password-hint" class="hidden" data-acopy="passwordHint"></small></label>
+          <label><span data-acopy="password"></span><input id="auth-password" type="password" autocomplete="current-password" maxlength="128" required /><small id="password-hint" class="hidden" data-acopy="passwordHint"></small></label><a id="auth-forgot" class="auth-forgot" href="/forgot-password" data-acopy="forgotPassword"></a>
           <label class="remember-label"><input type="checkbox" id="auth-remember" /><span data-acopy="remember"></span></label>
           <p class="auth-remember-note" data-acopy="rememberNote"></p>
         </div>
@@ -105,6 +106,7 @@
         </div>
     </header>
 
+    <div id="verify-banner" class="verify-banner hidden" role="status" aria-live="polite"></div>
     <div id="demo-banner" class="banner hidden" role="status"></div>
 
     <main id="main-content">

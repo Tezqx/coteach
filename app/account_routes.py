@@ -5,13 +5,15 @@ from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.responses import JSONResponse
+from starlette.background import BackgroundTask
 from starlette.concurrency import run_in_threadpool
 
-from . import accounts
+from . import accounts, email_auth, mailer
 
 
 def install(app):
     accounts.init_db()
+    email_auth.install(app)
 
     @app.middleware("http")
     async def account_boundary(request: Request, call_next):
@@ -27,7 +29,8 @@ def install(app):
             if not same_host or request.headers.get("x-coteach-request") != "1":
                 return JSONResponse(status_code=403, content={"detail": "auth_origin"})
         request.state.account = await run_in_threadpool(accounts.resolve_session, request.cookies.get(accounts.COOKIE))
-        public = {"/api/config", "/api/health", "/api/rubric", "/api/auth/login", "/api/auth/register", "/api/auth/me", "/api/ranks", "/api/leaderboard", "/api/samples"}
+        public = {"/api/config", "/api/health", "/api/rubric", "/api/auth/login", "/api/auth/register", "/api/auth/me", "/api/ranks", "/api/leaderboard", "/api/samples",
+            "/api/auth/password-reset/request", "/api/auth/password-reset/confirm"}
         if path not in public and request.state.account is None:
             return JSONResponse(status_code=401, content={"detail": "auth_required"}, headers={"Cache-Control": "no-store"})
         response = await call_next(request)
@@ -50,7 +53,11 @@ def install(app):
     @app.post("/api/auth/register")
     async def register(payload: accounts.Register, request: Request):
         account = await run_in_threadpool(accounts.register, payload, request.client.host if request.client else "unknown")
-        return sign_in_response(request, account, payload.remember)
+        response = sign_in_response(request, account, payload.remember)
+        if mailer.enabled():
+            # Sent after the response; a mail failure can never break registration.
+            response.background = BackgroundTask(email_auth.send_verification_safe, account)
+        return response
 
     @app.post("/api/auth/login")
     async def login(payload: accounts.Login, request: Request):
