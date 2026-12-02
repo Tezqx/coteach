@@ -18,6 +18,7 @@ const UPGRADES_I18N = {
     chatChip3: "Как улучшить тайминг?",
     chatError: "Не удалось отправить вопрос. Попробуйте ещё раз.",
     chatEmpty: "Пока нет сообщений — выберите подсказку или напишите свой вопрос.",
+    chatWaiting: "Коуч отвечает… это может занять до минуты",
     you: "Вы",
     coach: "Коуч",
     compareTitle: "Сравнить уроки",
@@ -63,6 +64,7 @@ const UPGRADES_I18N = {
     chatChip3: "Таймингті қалай жақсартамын?",
     chatError: "Сұрақты жіберу мүмкін болмады. Қайта көріңіз.",
     chatEmpty: "Әзірге хабарлама жоқ — кеңесті таңдаңыз немесе өз сұрағыңызды жазыңыз.",
+    chatWaiting: "Коуч жауап беріп жатыр… бұл бір минутқа дейін созылуы мүмкін",
     you: "Сіз",
     coach: "Коуч",
     compareTitle: "Сабақтарды салыстыру",
@@ -108,6 +110,7 @@ const UPGRADES_I18N = {
     chatChip3: "How can I improve the timing?",
     chatError: "Could not send the question. Please try again.",
     chatEmpty: "No messages yet — pick a prompt or write your own question.",
+    chatWaiting: "The coach is answering… this may take up to a minute",
     you: "You",
     coach: "Coach",
     compareTitle: "Compare lessons",
@@ -331,15 +334,40 @@ async function loadLessonChat(id) {
   } catch (err) { /* leave empty */ }
 }
 
+function setChatBusy(busy, message) {
+  const send = document.getElementById("lesson-chat-send");
+  const input = document.getElementById("lesson-chat-input");
+  const pack = ut();
+  if (input) input.disabled = busy;
+  document.querySelectorAll("[data-chat-chip]").forEach((btn) => { btn.disabled = busy; });
+  if (busy) setBusyButton(send, message || pack.chatWaiting);
+  else {
+    setBusyButton(send, null);
+    if (send) send.textContent = pack.chatSend;
+  }
+}
+
+function showChatWaiting() {
+  const log = document.getElementById("lesson-chat-log");
+  if (!log) return;
+  const pack = ut();
+  const empty = log.querySelector(".muted");
+  if (empty) empty.remove();
+  if (log.querySelector(".is-waiting")) return;
+  log.insertAdjacentHTML("beforeend", `<div class="chat-bubble is-coach is-waiting"><strong>${esc(pack.coach)}</strong><p><span class="spinner" aria-hidden="true"></span> ${esc(pack.chatWaiting)}</p></div>`);
+  log.scrollTop = log.scrollHeight;
+}
+
 async function sendLessonChat(id, content) {
   const pack = ut();
   const text = (content || "").trim();
   const error = document.getElementById("lesson-chat-error");
   const input = document.getElementById("lesson-chat-input");
-  const send = document.getElementById("lesson-chat-send");
   if (error) { error.classList.add("hidden"); error.textContent = ""; }
   if (!text) return;
-  if (send) send.disabled = true;
+  if (document.getElementById("lesson-chat-send") && document.getElementById("lesson-chat-send").disabled) return;
+  setChatBusy(true, pack.chatWaiting);
+  showChatWaiting();
   try {
     const res = await fetch(`/api/lessons/${id}/chat`, {
       method: "POST",
@@ -355,12 +383,14 @@ async function sendLessonChat(id, content) {
     renderChatLog(data.messages || []);
     if (input) input.value = "";
   } catch (err) {
+    const waiting = document.querySelector("#lesson-chat-log .is-waiting");
+    if (waiting) waiting.remove();
     if (error) {
       error.textContent = (err && err.message) ? err.message : pack.chatError;
       error.classList.remove("hidden");
     }
   } finally {
-    if (send) send.disabled = false;
+    setChatBusy(false);
   }
 }
 

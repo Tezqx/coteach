@@ -12,7 +12,7 @@ const I18N = {
     materialText: "Paste a lesson plan, presentation text, transcript, or student work",
     upload: "Or upload a file (.txt, .docx, .pdf, .pptx)",
     submit: "Get coaching feedback",
-    analyzing: "Analyzing the lesson, this may take up to a minute…",
+    analyzing: "Analyzing the lesson… this may take up to a minute",
     demoBanner: "Demo mode — no API key configured. Showing sample feedback so you can try every screen.",
     types: {
       lesson_plan: "Lesson / session plan",
@@ -40,7 +40,7 @@ const I18N = {
     audienceMixed: "Mixed group",
     schoolGrade: "Grade",
     summary: "Summary",
-    rubric: "Rubric (1–4) with descriptors",
+    rubric: "Rubric (1–5) with descriptors",
     strengths: "Strengths",
     improvements: "Areas to grow",
     microActions: "Micro-actions for the next lesson",
@@ -72,7 +72,7 @@ const I18N = {
     materialText: "Вставьте план урока, текст презентации, транскрипт или работу ученика",
     upload: "Или загрузите файл (.txt, .docx, .pdf, .pptx)",
     submit: "Получить обратную связь",
-    analyzing: "Анализирую урок, это может занять до минуты…",
+    analyzing: "Анализируем урок… это может занять до минуты",
     demoBanner: "Демо-режим — ключ API не задан. Показана примерная обратная связь, чтобы можно было пройти все экраны.",
     types: {
       lesson_plan: "План урока / занятия",
@@ -100,7 +100,7 @@ const I18N = {
     audienceMixed: "Смешанная группа",
     schoolGrade: "Класс",
     summary: "Краткий обзор",
-    rubric: "Рубрика (1–4) с дескрипторами",
+    rubric: "Рубрика (1–5) с дескрипторами",
     strengths: "Сильные стороны",
     improvements: "Зоны роста",
     microActions: "Микродействия на следующий урок",
@@ -132,7 +132,7 @@ const I18N = {
     materialText: "Сабақ жоспарын, презентация мәтінін, транскрипті немесе оқушы жұмысын қойыңыз",
     upload: "Немесе файл жүктеңіз (.txt, .docx, .pdf, .pptx)",
     submit: "Кері байланыс алу",
-    analyzing: "Сабақ талданып жатыр, бұл бір минутқа дейін созылуы мүмкін…",
+    analyzing: "Сабақты талдап жатырмыз… бұл бір минутқа дейін созылуы мүмкін",
     demoBanner: "Демо-режим — API кілті берілмеген. Барлық экранды көру үшін үлгілік кері байланыс көрсетіледі.",
     types: {
       lesson_plan: "Сабақ / сабақ жоспары",
@@ -160,7 +160,7 @@ const I18N = {
     audienceMixed: "Аралас топ",
     schoolGrade: "Сынып",
     summary: "Қысқаша шолу",
-    rubric: "Рубрика (1–4), дескрипторлармен",
+    rubric: "Рубрика (1–5), дескрипторлармен",
     strengths: "Күшті жақтары",
     improvements: "Дамыту бағыттары",
     microActions: "Келесі сабаққа микроәрекеттер",
@@ -231,14 +231,7 @@ function sanitizeError(message, fallback) {
 
 
 function setStatus(message) {
-  const el = $("status");
-  const text = $("status-text") || el;
-  if (message) {
-    text.textContent = message;
-    el.classList.remove("hidden");
-  } else {
-    el.classList.add("hidden");
-  }
+  showBusyStatus($("status"), message);
 }
 
 
@@ -340,7 +333,12 @@ function applyLanguage() {
     const key = el.getAttribute("data-i18n");
     if (i[key]) el.textContent = i[key];
   });
-  $("submit-btn").textContent = i.submit;
+  if (!$("submit-btn").disabled) $("submit-btn").textContent = i.submit;
+  else if (!$("status").classList.contains("hidden")) {
+    const msg = typeof materialMode !== "undefined" && materialMode === "audio" && typeof at === "function" ? at().analyzing : i.analyzing;
+    setStatus(msg);
+    setBusyButton($("submit-btn"), msg);
+  }
   $("progress-btn").textContent = i.loadProgress;
   $("demo-banner").textContent = i.demoBanner;
 
@@ -523,7 +521,7 @@ async function analyze(event) {
   setView("analyze");
   $("feedback").classList.add("hidden");
   setStatus(i.analyzing);
-  $("submit-btn").disabled = true;
+  setBusyButton($("submit-btn"), i.analyzing);
 
   const name = $("teacher-name").value.trim();
   localStorage.setItem("coteach.teacherName", name);
@@ -540,7 +538,8 @@ async function analyze(event) {
   if (file && file.size > 20 * 1024 * 1024) {
     showError($("form-error"), i.fileTooLarge);
     setStatus("");
-    $("submit-btn").disabled = false;
+    setBusyButton($("submit-btn"), null);
+    $("submit-btn").textContent = i.submit;
     return;
   }
   if (file) form.append("file", file);
@@ -557,7 +556,8 @@ async function analyze(event) {
     showError($("form-error"), sanitizeError(err.message || i.errorGeneric, i.errorGeneric));
   } finally {
     setStatus("");
-    $("submit-btn").disabled = false;
+    setBusyButton($("submit-btn"), null);
+    $("submit-btn").textContent = i.submit;
   }
 }
 
@@ -582,7 +582,7 @@ function renderChart(allAnalyses) {
   };
   const datasets = CRITERION_ORDER.map((id) => ({
     label: labelFor(id),
-    data: analyses.map((a) => (a.scores || {})[id] ?? null),
+    data: analyses.map((a) => score5((a.scores || {})[id])),
     borderColor: colors[id],
     backgroundColor: "transparent",
     tension: 0.25,
@@ -590,7 +590,7 @@ function renderChart(allAnalyses) {
   }));
   datasets.push({
     label: i.average,
-    data: analyses.map((a) => (a.average_score == null ? null : a.average_score)),
+    data: analyses.map((a) => score5(a.average_score)),
     borderColor: colors.average,
     borderDash: [5, 4],
     backgroundColor: "transparent",
@@ -603,7 +603,7 @@ function renderChart(allAnalyses) {
     data: { labels, datasets },
     options: {
       responsive: true,
-      scales: { y: { min: 1, max: 4, ticks: { stepSize: 1 } } },
+      scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 } } },
       plugins: { legend: { position: "bottom" } },
     },
   });

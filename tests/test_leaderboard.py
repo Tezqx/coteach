@@ -5,6 +5,7 @@ import secrets
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from contextlib import closing
 from pathlib import Path
 
@@ -177,6 +178,31 @@ class LeaderboardApiTests(unittest.TestCase):
         restored = _set_profile(camila, show_in_leaderboard=True)
         self.assertTrue(restored["show_in_leaderboard"])
         self.assertEqual(camila.get("/api/leaderboard").json()["current_user_position"], 1)
+
+    def test_unverified_email_hidden_when_mail_enabled(self):
+        verified, verified_fields, _ = make_client(display_name="Почта Подтверждена")
+        pending, pending_fields, _ = make_client(display_name="Почта Неподтверждена")
+        _seed_lessons(verified_fields["username"], [3.5] * 5)
+        _seed_lessons(pending_fields["username"], [4.0] * 5)
+        keep = {verified_fields["username"], pending_fields["username"]}
+        with db.connect() as conn:
+            conn.execute("UPDATE accounts SET email_verified=1 WHERE username=?", (verified_fields["username"],))
+            conn.execute("UPDATE accounts SET email_verified=0 WHERE username=?", (pending_fields["username"],))
+            for row in conn.execute("SELECT id, username FROM accounts").fetchall():
+                if row["username"] not in keep:
+                    conn.execute("UPDATE accounts SET show_in_leaderboard=0 WHERE id=?", (row["id"],))
+        guest = TestClient(app)
+        with patch("app.accounts.mailer.enabled", return_value=False):
+            names = [row["display_name"] for row in guest.get("/api/leaderboard").json()["entries"]]
+            self.assertIn("Почта Подтверждена", names)
+            self.assertIn("Почта Неподтверждена", names)
+        with patch("app.accounts.mailer.enabled", return_value=True):
+            payload = guest.get("/api/leaderboard").json()
+            names = [row["display_name"] for row in payload["entries"]]
+            self.assertEqual(names, ["Почта Подтверждена"])
+            self.assertEqual(payload["total"], 1)
+            hidden_view = pending.get("/api/leaderboard").json()
+            self.assertIsNone(hidden_view["current_user_position"])
 
     def test_new_accounts_opt_in_by_default(self):
         _, _, response = make_client(display_name="Новый Учитель")

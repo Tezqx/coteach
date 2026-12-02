@@ -29,7 +29,7 @@ const RUBRIC11_I18N = {
     studentCheck: "Свидетельство у учащихся",
     nextAttempt: "Что принести в следующий раз",
     descriptors: "Дескрипторы",
-    rubric: "Рубрика (1–4)",
+    rubric: "Рубрика (1–5)",
   },
   kk: {
     insufficient: "Дерек жеткіліксіз",
@@ -58,7 +58,7 @@ const RUBRIC11_I18N = {
     studentCheck: "Оқушылардағы дәлел",
     nextAttempt: "Келесі жолы не әкелу керек",
     descriptors: "Дескрипторлар",
-    rubric: "Рубрика (1–4)",
+    rubric: "Рубрика (1–5)",
   },
   en: {
     insufficient: "Insufficient data",
@@ -87,7 +87,7 @@ const RUBRIC11_I18N = {
     studentCheck: "Learner evidence",
     nextAttempt: "What to bring next time",
     descriptors: "Descriptors",
-    rubric: "Rubric (1–4)",
+    rubric: "Rubric (1–5)",
   },
 };
 
@@ -149,7 +149,46 @@ function rubricTooltip(id) {
   const item = rubric11State.criteria && rubric11State.criteria[id];
   if (!item || !item.descriptors) return "";
   const lang = r11Lang();
-  return ["1", "2", "3", "4"].map((n) => `${n}: ${(item.descriptors[n] || {})[lang] || (item.descriptors[n] || {}).ru || ""}`).join("\n");
+  return ["1", "2", "3", "4"].map((n) => `${formatScore5Value(score5(Number(n)))}: ${(item.descriptors[n] || {})[lang] || (item.descriptors[n] || {}).ru || ""}`).join("\n");
+}
+
+function storedScoreClass(value) {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1 || n > 4) return "";
+  return `s${n}`;
+}
+
+function formatCriterionScore(value) {
+  const shown = score5(value);
+  return shown == null ? null : formatScore5Value(shown);
+}
+
+function showBusyStatus(el, message) {
+  if (!el) return;
+  if (message) {
+    let text = el.querySelector("#status-text, [data-busy-text]");
+    if (!el.querySelector(":scope > .spinner") || !text) {
+      el.innerHTML = `<span class="spinner" aria-hidden="true"></span><span data-busy-text></span>`;
+      text = el.querySelector("[data-busy-text]");
+    }
+    text.textContent = message;
+    el.classList.remove("hidden");
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else {
+    el.classList.add("hidden");
+  }
+}
+
+function setBusyButton(btn, message) {
+  if (!btn) return;
+  if (message) {
+    btn.disabled = true;
+    btn.classList.add("is-busy");
+    btn.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${r11Esc(message)}</span>`;
+  } else {
+    btn.disabled = false;
+    btn.classList.remove("is-busy");
+  }
 }
 
 function rubricItemHtml(item) {
@@ -157,7 +196,7 @@ function rubricItemHtml(item) {
   const na = item.score == null || item.status === "insufficient_data";
   const tip = rubricTooltip(item.id);
   const details = tip
-    ? `<details class="descriptor-details"><summary>${r11Esc(i.descriptors)}</summary><ol>${tip.split("\n").map((line) => `<li>${r11Esc(line.replace(/^\d: /, ""))}</li>`).join("")}</ol></details>`
+    ? `<details class="descriptor-details"><summary>${r11Esc(i.descriptors)}</summary><ol>${tip.split("\n").map((line) => `<li>${r11Esc(line.replace(/^[0-9.,\s]+(?:\s*:\s*)/, ""))}</li>`).join("")}</ol></details>`
     : "";
   if (na) {
     return `
@@ -174,7 +213,7 @@ function rubricItemHtml(item) {
     <article class="rubric-item">
       <div class="rubric-head">
         <strong>${r11Esc(item.label || item.id)}</strong>
-        <div class="score s${r11Esc(item.score)}" title="${r11Esc(tip)}">${r11Esc(item.score)}</div>
+        <div class="score ${r11Esc(storedScoreClass(item.score))}" title="${r11Esc(tip)}">${r11Esc(formatCriterionScore(item.score))}</div>
       </div>
       <p class="evidence">${r11Esc(item.evidence || "")}</p>
       ${details}

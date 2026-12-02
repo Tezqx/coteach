@@ -31,6 +31,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from . import db
 from .schemas import CRITERION_IDS, CRITERION_LABELS
+from .scoring import numeric, to_five
 
 MAX_PPTX_BYTES = 20 * 1024 * 1024
 MAX_UNZIPPED_BYTES = 300 * 1024 * 1024
@@ -595,10 +596,10 @@ DEMO_TEXT = {
 
 
 def _score_text(analysis: dict, cid: str, lang: str) -> str:
-    value = (analysis.get("scores") or {}).get(cid)
+    value = numeric((analysis.get("scores") or {}).get(cid))
     if value is None:
         return DEMO_TEXT[lang]["insufficient"]
-    return f"{value}/4"
+    return f"{to_five(value):.1f}/5"
 
 
 def demo_plan(slides: list[dict], analysis: dict, lang: str) -> dict:

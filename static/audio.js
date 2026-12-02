@@ -43,7 +43,7 @@ async function analyzeAudio() {
   const error = !file ? "audio_format" : !$("audio-consent").checked ? "audio_consent" : "";
   showError($("form-error"), error ? audioError(error) : ""); if (error) return;
   setView("analyze"); $("feedback").classList.add("hidden");
-  setStatus(at().analyzing); $("submit-btn").disabled = true;
+  setStatus(at().analyzing); setBusyButton($("submit-btn"), at().analyzing);
   const form = new FormData(); form.append("file", file); form.append("audio_consent", "true"); form.append("language", state.lang);
   for (const [key, id] of [["teacher_name", "teacher-name"], ["subject", "subject"], ["grade", "grade"], ["teaching_context", "teaching-context"]]) form.append(key, ($(id)?.value || "").trim());
   try {
@@ -53,7 +53,7 @@ async function analyzeAudio() {
     state.lastResult = data; setView("analyze"); renderFeedback(data);
     $("feedback").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) { showError($("form-error"), err.message || audioError("audio_provider_error")); }
-  finally { setStatus(""); $("submit-btn").disabled = false; }
+  finally { setStatus(""); setBusyButton($("submit-btn"), null); $("submit-btn").textContent = t().submit; }
 }
 function renderAudioAnalysis(result) {
   const audio = result.feedback?.audio_analysis; if (!audio?.metrics) return;

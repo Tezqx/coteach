@@ -255,7 +255,7 @@ class LandingAndAppCopyTests(unittest.TestCase):
         self.assertIn('id="teaching-context"', body)
         self.assertIn('value="lecture"', body)
         self.assertIn('value="webinar"', body)
-        self.assertIn("20261202-chat-fix", body)
+        self.assertIn("20261202-polish", body)
 
 
 if __name__ == "__main__":

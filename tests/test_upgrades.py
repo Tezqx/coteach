@@ -114,7 +114,7 @@ class ExportTests(unittest.TestCase):
         joined = "\n".join(p.text for p in document.paragraphs)
         self.assertIn("CoTeach", joined)
         self.assertIn("/ 5", joined)
-        self.assertIn("из 4", joined)
+        self.assertNotIn("из 4", joined)
         self.assertIn("Ясная цель", joined)
         self.assertIn(KAZAKH.split()[0], joined)
 
@@ -321,7 +321,7 @@ class ChatMigrationTests(unittest.TestCase):
 class WorkspaceUpgradeCopyTests(unittest.TestCase):
     def test_app_mentions_new_tools(self):
         body = TestClient(app).get("/app").text
-        self.assertIn("20261202-chat-fix", body)
+        self.assertIn("20261202-polish", body)
         self.assertIn("sample-bar", body)
         self.assertIn("compare-card", body)
         self.assertIn("share-modal", body)

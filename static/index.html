@@ -8,20 +8,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/styles.css?v=20261202-chat-fix-inter" />
-  <link rel="stylesheet" href="/static/workspace.css?v=20261202-chat-fix-inter" />
+  <link rel="stylesheet" href="/static/styles.css?v=20261202-polish-inter" />
+  <link rel="stylesheet" href="/static/workspace.css?v=20261202-polish-inter" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.511.0/dist/umd/lucide.min.js" defer></script>
-  <script src="/static/rubric11.js?v=20261202-chat-fix" defer></script>
-  <script src="/static/program.js?v=20261202-chat-fix" defer></script>
-  <script src="/static/dashboard.js?v=20261202-chat-fix" defer></script>
-  <script src="/static/audio.js?v=20261202-chat-fix" defer></script>
-  <script src="/static/accounts.js?v=20261202-chat-fix" defer></script>
-  <script src="/static/email_auth.js?v=20261202-chat-fix" defer></script>
-  <script src="/static/leaderboard.js?v=20261202-chat-fix" defer></script>
-  <script src="/static/app.js?v=20261202-chat-fix" defer></script>
-  <script src="/static/upgrades.js?v=20261202-chat-fix" defer></script>
-  <script src="/static/improve_pptx.js?v=20261202-chat-fix" defer></script>
+  <script src="/static/rubric11.js?v=20261202-polish" defer></script>
+  <script src="/static/program.js?v=20261202-polish" defer></script>
+  <script src="/static/dashboard.js?v=20261202-polish" defer></script>
+  <script src="/static/audio.js?v=20261202-polish" defer></script>
+  <script src="/static/accounts.js?v=20261202-polish" defer></script>
+  <script src="/static/email_auth.js?v=20261202-polish" defer></script>
+  <script src="/static/leaderboard.js?v=20261202-polish" defer></script>
+  <script src="/static/app.js?v=20261202-polish" defer></script>
+  <script src="/static/upgrades.js?v=20261202-polish" defer></script>
+  <script src="/static/improve_pptx.js?v=20261202-polish" defer></script>
 </head>
 <body class="session-pending">
   <section id="auth-screen" class="auth-screen" aria-labelledby="auth-title">
@@ -119,6 +119,7 @@
       </section>
       <section id="view-analyze" class="view">
         <div class="page-heading"><span class="eyebrow" data-di18n="oneStep"></span><h1 data-i18n="tabAnalyze"></h1><p data-di18n="intro"></p></div>
+        <div id="status" class="status hidden" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="status-text"></span></div>
         <div id="analyze-form-host">
         <form id="analyze-form" class="card form-card">
           <div class="section-heading"><h2 data-di18n="newLesson"></h2><i data-lucide="file-text"></i></div>
@@ -189,7 +190,6 @@
           <p class="form-note" data-di18n="supportNote"></p>
         </form>
         </div>
-        <div id="status" class="status hidden" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span id="status-text"></span></div>
         <div id="feedback" class="feedback hidden"></div>
       </section>
 
@@ -328,7 +328,7 @@
               <button type="submit" id="p-start-btn" class="btn primary" data-pi18n="startBtn"></button>
             </div>
           </form>
-          <div id="program-status" class="status hidden"></div>
+          <div id="program-status" class="status hidden" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span data-busy-text></span></div>
         </div>
         <div id="program-dashboard" class="hidden"></div>
       </section>

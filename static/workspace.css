@@ -67,7 +67,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--teal); }
 .form-note { text-align: center; font-size: 10px; line-height: 1.5; color: var(--muted); margin: 12px 0 0; }
 .form-card.inline input { width: auto; min-width: min(200px, 100%); }
 #analyze-form-host { max-width: 840px; }
-#analyze-form-host + .status, #status { margin-top: 20px; }
+#status { margin: 0 0 20px; }
 .growth-card { background: #eaf3ec; border-color: #dce9df; padding: 26px; }
 .growth-card .eyebrow { color: #577c67; }
 .growth-card h2 { font-size: 23px; font-weight: 600; line-height: 1.3; letter-spacing: -.035em; margin: 15px 0 10px; }
@@ -489,6 +489,8 @@ input[readonly] { background: #f5f7f1; color: #5e7066; }
 .chat-bubble.is-user { background: #ECFDF5; align-self: flex-end; max-width: 90%; }
 .chat-bubble.is-coach { background: #F3F4F6; align-self: flex-start; max-width: 90%; }
 .chat-form textarea { width: 100%; }
+.chat-bubble.is-waiting p { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; }
+.chat-bubble.is-waiting .spinner { width: 16px; height: 16px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .compare-picks { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
 .compare-result { margin-top: 16px; }

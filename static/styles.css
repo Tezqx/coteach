@@ -124,6 +124,18 @@ textarea { resize: vertical; min-height: 220px; }
 .btn.primary { background: var(--teal); color: #fff; }
 .btn.primary:hover { background: var(--teal-dark); }
 .btn:disabled { opacity: 0.65; cursor: wait; }
+.btn.is-busy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn.is-busy .spinner {
+  width: 16px;
+  height: 16px;
+  border-color: rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+}
 .btn.ghost { background: transparent; color: var(--teal); border: 1px solid var(--teal); }
 
 .error { color: var(--high); font-weight: 600; margin: 0; }
@@ -161,8 +173,8 @@ textarea { resize: vertical; min-height: 220px; }
 .rubric-item { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: #fff; }
 .rubric-head { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
 .score {
-  min-width: 42px; height: 42px; border-radius: 10px; color: #fff; font-weight: 800;
-  display: grid; place-items: center; flex-shrink: 0;
+  min-width: 52px; height: 42px; padding: 0 6px; border-radius: 10px; color: #fff; font-weight: 800;
+  display: grid; place-items: center; flex-shrink: 0; font-size: 0.85rem;
 }
 .score.s1 { background: var(--score-1); }
 .score.s2 { background: var(--score-2); }

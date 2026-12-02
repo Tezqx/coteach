@@ -426,7 +426,8 @@ def _events_by_teacher() -> tuple[list[dict], dict[int, list[dict]]]:
     with db.connect() as conn:
         teachers = [dict(r) for r in conn.execute(
             """SELECT id, teacher_id, display_name, teaching_context, experience_years, primary_subject,
-                      COALESCE(show_in_leaderboard, 1) AS show_in_leaderboard
+                      COALESCE(show_in_leaderboard, 1) AS show_in_leaderboard,
+                      COALESCE(email_verified, 0) AS email_verified
                FROM accounts"""
         ).fetchall()]
         lessons = [dict(r) for r in conn.execute(
@@ -447,6 +448,27 @@ def _events_by_teacher() -> tuple[list[dict], dict[int, list[dict]]]:
     return teachers, grouped
 
 
+def _leaderboard_visible(account: dict) -> bool:
+    """Opted-in teachers with a verified email.
+
+    When mail is not configured, verification cannot happen, so tests, local
+    demos and a site without Brevo still show opted-in teachers.
+    """
+    try:
+        opted_in = bool(int(account.get("show_in_leaderboard") or 0))
+    except (TypeError, ValueError):
+        opted_in = bool(account.get("show_in_leaderboard"))
+    if not opted_in:
+        return False
+    if not mailer.enabled():
+        return True
+    verified = account.get("email_verified")
+    try:
+        return bool(int(verified)) if verified is not None else False
+    except (TypeError, ValueError):
+        return bool(verified)
+
+
 def leaderboard(context: str | None = None, limit: int = 20, current_account: dict | None = None, language: str = "ru") -> dict:
     if context in (None, "", "all"):
         context = None
@@ -462,7 +484,7 @@ def leaderboard(context: str | None = None, limit: int = 20, current_account: di
         progression = derive_progression(events)
         if not progression["unique_lessons"] or progression["average_score"] is None:
             continue
-        visible = bool(int(account.get("show_in_leaderboard") or 0))
+        visible = _leaderboard_visible(account)
         scored.append({
             "account_id": account["id"],
             "teacher_id": account["teacher_id"],

@@ -116,6 +116,28 @@ class CoachingFormatTests(unittest.TestCase):
         self.assertTrue(exports.build_pdf(analysis).startswith(b"%PDF"))
         self.assertGreater(len(exports.build_docx(analysis)), 1000)
 
+    def test_export_uses_five_point_scale_and_insufficient_label(self):
+        from io import BytesIO
+        from docx import Document
+        analysis = {
+            "feedback": NEW_FEEDBACK,
+            "average_score": (3 + 2 + 3 + 2 + 4) / 5,
+            "scores": {"objectives": 3, "structure_pacing": 2, "explanation_practice": 3,
+                       "differentiation": 2, "engagement": None, "language_clarity": 4},
+            "language": "ru", "subject": "M", "grade": "7", "material_type": "lesson_plan",
+            "created_at": "2026-11-01T10:00",
+        }
+        text = "\n".join(p.text for p in Document(BytesIO(exports.build_docx(analysis, "ru"))).paragraphs)
+        self.assertIn("Недостаточно данных", text)
+        self.assertIn("/ 5", text)
+        self.assertIn("3.7/5", text)
+        self.assertIn("5.0/5", text)
+        self.assertNotIn("из 4", text)
+        self.assertNotIn("1/4", text)
+        self.assertNotIn("/4", text)
+        kk = "\n".join(p.text for p in Document(BytesIO(exports.build_docx(analysis, "kk"))).paragraphs)
+        self.assertIn("Дерек жеткіліксіз", kk)
+
     def test_new_record_with_no_overall_exports(self):
         data = dict(NEW_FEEDBACK, rubric=_rubric({"objectives": 4}))
         analysis = {"feedback": data, "average_score": 0.0, "scores": {"objectives": 4, "engagement": None},

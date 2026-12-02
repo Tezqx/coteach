@@ -10,7 +10,7 @@ from docx.shared import Pt, RGBColor
 from fpdf import FPDF
 from fpdf.enums import XPos, YPos
 
-from .accounts import DISPLAY_SCORE_MAX, STORED_SCORE_MAX, display_score
+from .accounts import DISPLAY_SCORE_MAX, display_score
 from .rubric import INSUFFICIENT_LABEL, MIN_SCORED_CRITERIA
 from .schemas import CRITERION_LABELS
 from .scoring import effective_average, numeric
@@ -180,20 +180,21 @@ def _safe(value) -> str:
 
 
 def _criterion_line(item: dict, lang: str) -> tuple[str, str]:
-    """('Label: 3/4' or 'Label: Insufficient data', detail text)."""
+    """('Label: 3.7/5' or 'Label: Insufficient data', detail text)."""
     label = item.get("label") or (CRITERION_LABELS.get(item.get("id"), {}) or {}).get(lang) or item.get("id")
     score = numeric(item.get("score"))
     if score is None:
         reason = _safe(item.get("reason"))
         return f"{label}: {INSUFFICIENT_LABEL.get(lang, INSUFFICIENT_LABEL['ru'])}", reason
-    return f"{label}: {int(score)}/{STORED_SCORE_MAX:.0f}", _safe(item.get("evidence"))
+    shown = display_score(score)
+    return f"{label}: {shown:.1f}/{DISPLAY_SCORE_MAX:.0f}", _safe(item.get("evidence"))
 
 
 def _score_line(data: dict) -> str:
     i = data["i"]
     if data["avg5"] is None:
         return i["no_overall"]
-    return f"{i['score']}: {data['avg5']:.1f} / {DISPLAY_SCORE_MAX:.0f} ({data['avg4']:.2f} {i['of4']})"
+    return f"{i['score']}: {data['avg5']:.1f} / {DISPLAY_SCORE_MAX:.0f}"
 
 
 def _coaching_sections(feedback: dict, i: dict, lang: str) -> list[tuple[str, list[str]]]:

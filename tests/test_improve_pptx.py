@@ -154,7 +154,7 @@ class PlanValidationTests(unittest.TestCase):
         for edit in one["edits"]:
             self.assertLessEqual(edit["slide_index"], len(self.slides))
             self.assertTrue(edit["why"])
-        self.assertIn("1/4", next(e["why"] for e in one["edits"] if e["criterion_id"] == "differentiation"))
+        self.assertIn("1.0/5", next(e["why"] for e in one["edits"] if e["criterion_id"] == "differentiation"))
         for lang in ("kk", "en"):
             self.assertTrue(pptx_improve.demo_plan(self.slides, ANALYSIS, lang)["edits"])
 

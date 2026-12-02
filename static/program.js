@@ -37,7 +37,7 @@ const PROGRAM_I18N = {
     weekFiles: "Or upload files (.txt, .docx, .pdf, .pptx); you can pick several",
     reflectionLabel: "Reflection: what did you try, what worked, what didn't?",
     submitWeek: "Submit week",
-    reviewing: "The coach is reviewing your week…",
+    reviewing: "The coach is reviewing your week… this may take up to a minute",
     weekFeedback: "Weekly feedback",
     taskCheck: "Task check",
     taskStatus: { done: "Done", partial: "Partly done", not_done: "Not done" },
@@ -69,7 +69,7 @@ const PROGRAM_I18N = {
     improvements: "Areas to grow",
     microActions: "Micro-actions",
     progressNote: "Progress note",
-    rubric: "Rubric (1–4)",
+    rubric: "Rubric (1–5)",
   },
   ru: {
     tabProgram: "Программа роста",
@@ -106,7 +106,7 @@ const PROGRAM_I18N = {
     weekFiles: "Или загрузите файлы (.txt, .docx, .pdf, .pptx); можно выбрать несколько",
     reflectionLabel: "Рефлексия: что вы попробовали, что сработало, что нет?",
     submitWeek: "Отправить неделю",
-    reviewing: "Коуч разбирает вашу неделю…",
+    reviewing: "Коуч разбирает вашу неделю… это может занять до минуты",
     weekFeedback: "Обратная связь за неделю",
     taskCheck: "Выполнение задания",
     taskStatus: { done: "Выполнено", partial: "Частично", not_done: "Не выполнено" },
@@ -138,7 +138,7 @@ const PROGRAM_I18N = {
     improvements: "Зоны роста",
     microActions: "Микродействия",
     progressNote: "Заметка о прогрессе",
-    rubric: "Рубрика (1–4)",
+    rubric: "Рубрика (1–5)",
   },
   kk: {
     tabProgram: "Даму бағдарламасы",
@@ -175,7 +175,7 @@ const PROGRAM_I18N = {
     weekFiles: "Немесе файл жүктеңіз (.txt, .docx, .pdf, .pptx); бірнешеуін таңдауға болады",
     reflectionLabel: "Рефлексия: не сынадыңыз, не нәтиже берді, не бермеді?",
     submitWeek: "Аптаны жіберу",
-    reviewing: "Коуч аптаңызды талдап жатыр…",
+    reviewing: "Коуч аптаңызды талдап жатыр… бұл бір минутқа дейін созылуы мүмкін",
     weekFeedback: "Апталық кері байланыс",
     taskCheck: "Тапсырманың орындалуы",
     taskStatus: { done: "Орындалды", partial: "Ішінара", not_done: "Орындалмады" },
@@ -207,7 +207,7 @@ const PROGRAM_I18N = {
     improvements: "Дамыту бағыттары",
     microActions: "Микроәрекеттер",
     progressNote: "Прогресс туралы жазба",
-    rubric: "Рубрика (1–4)",
+    rubric: "Рубрика (1–5)",
   },
 };
 
@@ -344,9 +344,8 @@ async function startProgram(event) {
   }
   localStorage.setItem("coteach.teacherName", name);
   const btn = $("p-start-btn");
-  btn.disabled = true;
-  $("program-status").textContent = i.creating;
-  $("program-status").classList.remove("hidden");
+  setBusyButton(btn, i.creating);
+  showBusyStatus($("program-status"), i.creating);
   try {
     const res = await fetch("/api/programs", {
       method: "POST",
@@ -367,8 +366,9 @@ async function startProgram(event) {
   } catch (err) {
     showError($("program-error"), err.message || t().errorGeneric);
   } finally {
-    btn.disabled = false;
-    $("program-status").classList.add("hidden");
+    setBusyButton(btn, null);
+    btn.textContent = i.startBtn;
+    showBusyStatus($("program-status"), null);
   }
 }
 
@@ -407,12 +407,10 @@ function renderWeekFeedback(item, i, open) {
   const fb = sub.feedback || {};
   const focus = prog.view.focus_criteria;
   const check = fb.task_check || {};
-  const rubric = (fb.rubric || []).map((r) => `
-    <article class="rubric-item ${focus.includes(r.id) ? "is-focus" : ""}">
-      <div class="rubric-head"><strong>${esc(r.label || r.id)}</strong>${scoreBadge(r.score)}</div>
-      <p class="evidence">${esc(r.evidence || "")}</p>
-    </article>
-  `).join("");
+  const rubric = (fb.rubric || []).map((r) => {
+    const html = rubricItemHtml(r);
+    return focus.includes(r.id) ? html.replace('class="rubric-item', 'class="rubric-item is-focus') : html;
+  }).join("");
   const strengths = (fb.strengths || []).map((s) => `
     <li><div class="item-head"><i data-lucide="sprout"></i><div><div>${esc(s.text)}</div>
     ${s.evidence ? `<p class="quote">“${esc(s.evidence)}”</p>` : ""}</div></div></li>`).join("");
@@ -427,7 +425,7 @@ function renderWeekFeedback(item, i, open) {
         <span class="week-dot done">${item.week}</span>
         <span class="week-sum-title"><strong>${esc(i.weekN(item.week))}</strong> · ${esc(sub.task.focus || "")}</span>
         <span class="pill pill-${esc(check.status || "done")}">${esc(i.taskStatus[check.status] || check.status || "")}</span>
-        <span class="average">${esc(Number(sub.average_score).toFixed(2))} / 4</span>
+        <span class="average">${esc(score5(sub.average_score) == null ? "—" : `${formatScore5Value(score5(sub.average_score))} / 5`)}</span>
       </summary>
       <div class="week-body">
         <p class="meta">${esc(formatWhen(sub.created_at))}${sub.filenames && sub.filenames.length ? ` · ${esc(i.files)}: ${sub.filenames.map(esc).join(", ")}` : ""}</p>
@@ -466,21 +464,23 @@ function renderReport(view, i) {
     return "";
   }
   const rows = (r.focus_comparison || []).map((f) => {
-    const pct = (v) => (v == null ? 0 : Math.round((Number(v) / 4) * 100));
+    const shown = (v) => score5(v);
+    const pct = (v) => { const s = shown(v); return s == null ? 0 : Math.round((s / 5) * 100); };
+    const label = (v) => { const s = shown(v); return s == null ? "—" : formatScore5Value(s); };
     return `
       <div class="ba-row">
         <div class="ba-label"><strong>${esc(criterionLabel(f.id, view.language))}</strong><p class="evidence">${esc(f.comment || "")}</p></div>
         <div class="ba-bars">
-          <div class="ba-bar"><span class="ba-name">${esc(i.before)}</span><div class="bar"><span class="bar-before" style="width:${pct(f.before)}%"></span></div><b>${f.before == null ? "—" : esc(Number(f.before).toFixed(1))}</b></div>
-          <div class="ba-bar"><span class="ba-name">${esc(i.after)}</span><div class="bar"><span class="bar-after" style="width:${pct(f.after)}%"></span></div><b>${f.after == null ? "—" : esc(Number(f.after).toFixed(1))}</b></div>
+          <div class="ba-bar"><span class="ba-name">${esc(i.before)}</span><div class="bar"><span class="bar-before" style="width:${pct(f.before)}%"></span></div><b>${esc(label(f.before))}</b></div>
+          <div class="ba-bar"><span class="ba-name">${esc(i.after)}</span><div class="bar"><span class="bar-after" style="width:${pct(f.after)}%"></span></div><b>${esc(label(f.after))}</b></div>
         </div>
       </div>`;
   }).join("");
   const weeks = view.timeline.filter((w) => w.submission).map((w) => `
     <tr><td>${esc(i.weekN(w.week))}</td><td>${esc(w.submission.task.focus || "")}</td>
     <td>${esc(i.taskStatus[(w.submission.feedback.task_check || {}).status] || "")}</td>
-    <td>${view.focus_criteria.map((c) => esc(w.submission.scores[c])).join(" / ")}</td>
-    <td>${esc(Number(w.submission.average_score).toFixed(2))}</td></tr>`).join("");
+    <td>${view.focus_criteria.map((c) => { const s = score5((w.submission.scores || {})[c]); return esc(s == null ? r11().insufficient : formatScore5Value(s)); }).join(" / ")}</td>
+    <td>${esc(score5(w.submission.average_score) == null ? "—" : formatScore5Value(score5(w.submission.average_score)))}</td></tr>`).join("");
   return `
     <article class="card report" id="program-report">
       <div class="report-head">
@@ -546,7 +546,7 @@ function renderProgram(view) {
         <p id="week-error" class="error hidden"></p>
       </div>
     </form>
-    <div id="week-status" class="status hidden"></div>` : "";
+    <div id="week-status" class="status hidden" role="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span><span data-busy-text></span></div>` : "";
 
   const done = view.timeline.filter((w) => w.submission);
   const feedbackHtml = done.length ? `
@@ -616,7 +616,7 @@ function renderProgramChart(view) {
   const labels = view.chart.labels.map((l) => (l === "baseline" ? i.baseline : i.weekN(Number(l.replace("week", "")))));
   const datasets = view.focus_criteria.map((cid, idx) => ({
     label: criterionLabel(cid, view.language),
-    data: view.chart.series[cid] || [],
+    data: (view.chart.series[cid] || []).map(score5),
     borderColor: FOCUS_COLORS[idx],
     backgroundColor: FOCUS_COLORS[idx],
     tension: 0.25,
@@ -625,7 +625,7 @@ function renderProgramChart(view) {
   }));
   datasets.push({
     label: i.average,
-    data: view.chart.average,
+    data: (view.chart.average || []).map(score5),
     borderColor: "#1F2937",
     borderDash: [5, 4],
     backgroundColor: "transparent",
@@ -639,7 +639,7 @@ function renderProgramChart(view) {
     options: {
       responsive: true,
       animation: false,
-      scales: { y: { min: 1, max: 4, ticks: { stepSize: 1 } } },
+      scales: { y: { min: 1, max: 5, ticks: { stepSize: 1 } } },
       plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
     },
   });
@@ -659,9 +659,8 @@ async function submitWeek(event) {
   form.append("text", $("w-text").value);
   form.append("reflection", $("w-reflection").value);
   files.forEach((f) => form.append("files", f));
-  $("w-submit").disabled = true;
-  $("week-status").textContent = i.reviewing;
-  $("week-status").classList.remove("hidden");
+  setBusyButton($("w-submit"), i.reviewing);
+  showBusyStatus($("week-status"), i.reviewing);
   try {
     const res = await fetch(`/api/programs/${view.id}/weeks`, { method: "POST", body: form });
     const data = await res.json().catch(() => ({}));
@@ -672,8 +671,9 @@ async function submitWeek(event) {
     if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     showError($("week-error"), err.message || t().errorGeneric);
-    $("w-submit").disabled = false;
-    $("week-status").classList.add("hidden");
+    setBusyButton($("w-submit"), null);
+    $("w-submit").textContent = i.submitWeek;
+    showBusyStatus($("week-status"), null);
   }
 }
 
