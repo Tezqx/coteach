@@ -281,7 +281,7 @@ The script prints the Space URL (`https://huggingface.co/spaces/<user>/coteach`)
 Set the same environment variables on [Render](https://render.com) or [Railway](https://railway.app). Start command:
 
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port $PORT
+uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
 ```
 
 A `Procfile` is included for platforms that use one. Persist the `data/` directory if you want history to survive restarts.

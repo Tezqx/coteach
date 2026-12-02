@@ -53,7 +53,7 @@ OPENAI_API_KEY=your-key-here
 A simple deploy works with the same code:
 
 - **Build:** `pip install -r requirements.txt`
-- **Start:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Start:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'`
 - **Env vars:** set `LLM_PROVIDER`, `LLM_MODEL`, and `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in the service dashboard. Optionally set `GEMINI_FALLBACK_MODELS` (comma-separated) if you want to override the default fallbacks `gemini-3-flash-preview,gemini-3.5-flash-lite`. A `Procfile` is included.
 
 Persist the `data/` folder (SQLite) if you want teacher progress to survive redeploys. This prototype uses a local file database; it is not a multi-instance production setup.
