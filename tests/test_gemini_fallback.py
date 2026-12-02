@@ -269,5 +269,20 @@ class CompleteGeminiClientTests(unittest.TestCase):
         self.assertEqual(len(self._models(fake)), 2)
 
 
+class PublicLlmErrorTests(unittest.TestCase):
+    def test_overload_and_timeout_use_retry_message(self):
+        over = RuntimeError("HTTP 503: The model is currently experiencing high demand.")
+        self.assertIn("перегружена", coach.public_llm_error(over, "ru"))
+        self.assertIn("overloaded", coach.public_llm_error(over, "en").lower())
+        timeout = TimeoutError("Deadline exceeded, request timed out")
+        self.assertIn("не ответила вовремя", coach.public_llm_error(timeout, "ru"))
+
+    def test_quota_still_wins_over_generic_overload(self):
+        err = RuntimeError("HTTP 429: You exceeded your current quota, per day limit")
+        self.assertEqual(coach.public_llm_error(err, "ru"), coach.QUOTA_ERROR_MESSAGES["ru"])
+
+
+
+
 if __name__ == "__main__":
     unittest.main()

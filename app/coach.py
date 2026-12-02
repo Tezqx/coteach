@@ -181,6 +181,11 @@ KEY_ERROR_MESSAGES = {
     "kk": "Тіл моделі API кілтін қабылдамады. GEMINI_API_KEY параметрлерін тексеріңіз.",
     "en": "The language model rejected the API key. Check GEMINI_API_KEY or OPENAI_API_KEY.",
 }
+OVERLOAD_ERROR_MESSAGES = {
+    "ru": "Модель сейчас перегружена или не ответила вовремя. Подождите минуту и попробуйте ещё раз.",
+    "kk": "Модель қазір шамадан тыс жүктелген немесе уақытында жауап бермеді. Бір минут күтіп, қайта көріңіз.",
+    "en": "The model is overloaded or timed out. Please wait a minute and try again.",
+}
 
 # Constrains Gemini JSON mode to the coaching feedback shape when feasible.
 # Kept shallow (max depth 3) to stay within Gemini response-schema limits.
@@ -344,7 +349,33 @@ def public_llm_error(exc: Exception, language: str = "ru") -> str:
         return PARSE_ERROR_MESSAGES[lang]
     if "daily request limit" in lowered or "per day" in lowered or "perday" in lowered:
         return QUOTA_ERROR_MESSAGES[lang]
+    if _is_overload_error(exc, lowered):
+        return OVERLOAD_ERROR_MESSAGES[lang]
     return GENERIC_ERROR_MESSAGES[lang]
+
+
+def _is_overload_error(exc: Exception, lowered: str | None = None) -> bool:
+    """503/overload/timeout-style failures that should show a retry message."""
+    text = (lowered if lowered is not None else str(exc)).lower()
+    status = _http_status(exc)
+    if status in {408, 502, 503, 504, 529}:
+        return True
+    if status == 429:
+        return True
+    tokens = (
+        "timeout",
+        "timed out",
+        "time-out",
+        "deadline exceeded",
+        "overloaded",
+        "high demand",
+        "temporarily unavailable",
+        "try again later",
+        "resource exhausted",
+        "service unavailable",
+        "gateway time",
+    )
+    return any(token in text for token in tokens)
 
 
 def _is_parse_error(exc: Exception) -> bool:

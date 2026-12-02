@@ -347,11 +347,18 @@ async function sendLessonChat(id, content) {
       body: JSON.stringify({ content: text, language: upgradeLang() }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error();
+    if (!res.ok) {
+      const raw = typeof data.detail === "string" ? data.detail.trim() : "";
+      const generic = !raw || raw.toLowerCase() === "unexpected server error.";
+      throw new Error(generic ? pack.chatError : raw);
+    }
     renderChatLog(data.messages || []);
     if (input) input.value = "";
   } catch (err) {
-    if (error) { error.textContent = pack.chatError; error.classList.remove("hidden"); }
+    if (error) {
+      error.textContent = (err && err.message) ? err.message : pack.chatError;
+      error.classList.remove("hidden");
+    }
   } finally {
     if (send) send.disabled = false;
   }

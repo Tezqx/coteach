@@ -6,6 +6,7 @@ import secrets
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from contextlib import closing
 from pathlib import Path
 
@@ -203,6 +204,88 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(client.post(f"/api/lessons/{analysis_id}/chat", json={"content": ""}).status_code, 422)
 
 
+class LiveChatTests(unittest.TestCase):
+    def test_live_chat_builds_profile_and_returns_model_reply(self):
+        client, fields, _ = make_client(display_name="Ерлан")
+        analysis_id = _analysis_row(fields["username"], 3.2, "Chat lesson " + secrets.token_hex(3))
+        captured: dict = {}
+
+        def fake_complete(messages):
+            captured["messages"] = messages
+            return "Чтобы усилить вовлечение, дайте минуту парной работы после нового примера."
+
+        with patch("app.lesson_chat.coach.is_demo_mode", return_value=False), patch(
+            "app.lesson_chat.coach.complete_text", side_effect=fake_complete
+        ):
+            posted = client.post(
+                f"/api/lessons/{analysis_id}/chat",
+                json={"content": "Как усилить вовлечённость?", "language": "ru"},
+            )
+        self.assertEqual(posted.status_code, 200, posted.text)
+        body = posted.json()
+        self.assertFalse(body["demo_mode"])
+        self.assertIn("парной работы", body["coach"]["content"])
+        messages = captured["messages"]
+        self.assertEqual(messages[0]["role"], "system")
+        self.assertIn("Lesson review:", messages[0]["content"])
+        self.assertIn("Математика", messages[0]["content"])
+        self.assertEqual(messages[-1]["role"], "user")
+        self.assertEqual(messages[-1]["content"], "Как усилить вовлечённость?")
+        listed = client.get(f"/api/lessons/{analysis_id}/chat").json()["messages"]
+        self.assertEqual(len(listed), 2)
+
+    def test_live_chat_model_overload_returns_friendly_502(self):
+        client, fields, _ = make_client(display_name="Ерлан")
+        analysis_id = _analysis_row(fields["username"], 3.2, "Chat lesson " + secrets.token_hex(3))
+        err = RuntimeError("HTTP 503: The model is currently experiencing high demand. Please try again later.")
+        with patch("app.lesson_chat.coach.is_demo_mode", return_value=False), patch(
+            "app.lesson_chat.coach.complete_text", side_effect=err
+        ):
+            posted = client.post(
+                f"/api/lessons/{analysis_id}/chat",
+                json={"content": "Как усилить вовлечённость?", "language": "ru"},
+            )
+        self.assertEqual(posted.status_code, 502, posted.text)
+        detail = posted.json()["detail"]
+        self.assertNotEqual(detail, "Unexpected server error.")
+        self.assertIn("перегружена", detail)
+        # Failed model calls must not leave an unanswered user turn in history.
+        listed = client.get(f"/api/lessons/{analysis_id}/chat").json()["messages"]
+        self.assertEqual(listed, [])
+
+    def test_http_exception_is_not_turned_into_generic_500(self):
+        client, _, _ = make_client()
+        missing = client.get("/api/lessons/999999/chat")
+        self.assertEqual(missing.status_code, 404)
+        self.assertNotEqual(missing.json().get("detail"), "Unexpected server error.")
+
+    def test_lesson_brief_handles_v11_insufficient_data(self):
+        analysis = {
+            "subject": "Алгебра",
+            "grade": "8",
+            "material_type": "lesson_plan",
+            "average_score": None,
+            "scores": {"objectives": 2, "engagement": None},
+            "feedback": {
+                "summary": "Мало наблюдаемых критериев.",
+                "strengths": {"text": "Есть цель"},
+                "improvements": "Добавить практику",
+                "micro_actions": [{"text": "Таймер на 5 минут"}],
+                "analysis_scope": {"not_visible": ["student talk"]},
+                "main_focus": {"criterion": "engagement", "why": "нет диалога"},
+                "micro_action": {"when": "после примера", "teacher_says_or_does": "вопрос", "students_do": "пара"},
+            },
+        }
+        brief = lesson_chat._lesson_brief(analysis, "ru")
+        self.assertIn("objectives=2", brief)
+        self.assertIn("engagement=insufficient data", brief)
+        self.assertIn("Есть цель", brief)
+        self.assertIn("Добавить практику", brief)
+        self.assertIn("Таймер на 5 минут", brief)
+        self.assertIn("not given", brief.lower())
+        self.assertIn("Main focus: engagement", brief)
+
+
 class ChatMigrationTests(unittest.TestCase):
     def test_sqlite_creates_chat_table_idempotently(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -238,7 +321,7 @@ class ChatMigrationTests(unittest.TestCase):
 class WorkspaceUpgradeCopyTests(unittest.TestCase):
     def test_app_mentions_new_tools(self):
         body = TestClient(app).get("/app").text
-        self.assertIn("20261201-rubric11-mail", body)
+        self.assertIn("20261202-chat-fix", body)
         self.assertIn("sample-bar", body)
         self.assertIn("compare-card", body)
         self.assertIn("share-modal", body)

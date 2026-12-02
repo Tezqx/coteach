@@ -7,10 +7,12 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 # Load .env before importing db so DB_PATH (if set there) is visible.
 ROOT = Path(__file__).resolve().parent.parent
@@ -688,9 +690,11 @@ async def _parse_week_request(request: Request) -> tuple[str, str, list[str]]:
 
 
 @app.exception_handler(Exception)
-async def unhandled(_request: Request, exc: Exception) -> JSONResponse:
-    if isinstance(exc, HTTPException):
-        raise exc
+async def unhandled(request: Request, exc: Exception) -> JSONResponse:
+    # Re-raising HTTPException from a catch-all handler can become a generic 500.
+    # Return the original status and detail instead.
+    if isinstance(exc, StarletteHTTPException):
+        return await http_exception_handler(request, exc)
     traceback.print_exc()
     return JSONResponse(status_code=500, content={"detail": "Unexpected server error."})
 

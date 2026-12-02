@@ -64,7 +64,7 @@ def list_messages(lesson_id: int, account_id: int) -> list[dict]:
     return [dict(row) for row in rows]
 
 
-def add_message(lesson_id: int, account_id: int, role: str, content: str) -> dict:
+def _clean_message(content: str, role: str) -> str:
     text = (content or "").strip()
     if not text:
         raise HTTPException(status_code=400, detail="chat_empty")
@@ -72,6 +72,11 @@ def add_message(lesson_id: int, account_id: int, role: str, content: str) -> dic
         raise HTTPException(status_code=400, detail="chat_too_long")
     if role not in {"user", "coach"}:
         raise HTTPException(status_code=400, detail="chat_role")
+    return text
+
+
+def add_message(lesson_id: int, account_id: int, role: str, content: str) -> dict:
+    text = _clean_message(content, role)
     with db.connect() as conn:
         new_id = conn.insert(
             """INSERT INTO lesson_chat_messages (lesson_id, account_id, role, content, created_at)
@@ -97,21 +102,34 @@ def _demo_reply(question: str, language: str) -> str:
     return pack["default"]
 
 
+def _text_items(value) -> list[str]:
+    """Normalize rubric lists that may be strings, dicts, or missing."""
+    if not value:
+        return []
+    if isinstance(value, str):
+        return [value]
+    if not isinstance(value, list):
+        return [str(value)]
+    items: list[str] = []
+    for item in value:
+        if isinstance(item, dict):
+            text = item.get("text") or item.get("action") or ""
+            if text:
+                items.append(str(text))
+        elif item:
+            items.append(str(item))
+    return items
+
+
 def _lesson_brief(analysis: dict, language: str) -> str:
     feedback = analysis.get("feedback") or {}
-    scores = analysis.get("scores") or {}
+    scores = analysis.get("scores") if isinstance(analysis.get("scores"), dict) else {}
     score_bits = ", ".join(
         f"{key}={value if value is not None else 'insufficient data'}" for key, value in scores.items()
     )
-    strengths = "; ".join(
-        (item.get("text") if isinstance(item, dict) else str(item))
-        for item in (feedback.get("strengths") or [])[:3]
-    )
-    improvements = "; ".join(
-        (item.get("text") if isinstance(item, dict) else str(item))
-        for item in (feedback.get("improvements") or [])[:3]
-    )
-    actions = "; ".join(str(item) for item in (feedback.get("micro_actions") or [])[:3])
+    strengths = "; ".join(_text_items(feedback.get("strengths"))[:3])
+    improvements = "; ".join(_text_items(feedback.get("improvements"))[:3])
+    actions = "; ".join(_text_items(feedback.get("micro_actions"))[:3])
     average = effective_average(analysis.get("average_score"), scores)
     overall = f"{to_five(average)} out of 5" if average is not None else "not given (too few observable criteria)"
     parts = [
@@ -143,42 +161,53 @@ def _lesson_brief(analysis: dict, language: str) -> str:
     return " ".join(parts)
 
 
+def _build_messages(analysis: dict, account: dict, history: list[dict], question: str, lang: str) -> list[dict[str, str]]:
+    context = format_coach_context(
+        teaching_context=account.get("teaching_context"),
+        experience_years=account.get("experience_years"),
+        primary_subject=account.get("primary_subject"),
+        growth_goal=account.get("growth_goal"),
+        grade=analysis.get("grade"),
+        material_type=analysis.get("material_type"),
+    )
+    reply_language = "Russian" if lang == "ru" else "Kazakh" if lang == "kk" else "English"
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You are CoTeach, a concise professional-growth coach for teachers in Kazakhstan. "
+                "Answer only about this lesson review. Be practical, kind, and specific. "
+                "Write 1 short paragraph plus at most 3 concrete moves. "
+                f"Reply in {reply_language}. "
+                "Do not invent scores or claim official evaluation. "
+                "Keep the conversation anchored on the review's single main focus and micro-action; "
+                "if a criterion was marked insufficient data, say what evidence would be needed instead of guessing. "
+                f"Teacher profile: {context or 'not specified'}. "
+                f"Lesson review: {_lesson_brief(analysis, lang)}"
+            ),
+        }
+    ]
+    for item in history[-12:]:
+        role = "assistant" if item["role"] == "coach" else "user"
+        messages.append({"role": role, "content": item["content"]})
+    messages.append({"role": "user", "content": question})
+    return messages
+
+
 def reply(analysis: dict, account: dict, question: str, language: str = "ru") -> dict:
     lang = language if language in DEMO_REPLIES else "ru"
-    user = add_message(analysis["id"], account["id"], "user", question)
-    history = list_messages(analysis["id"], account["id"])
+    question = _clean_message(question, "user")
     if coach.is_demo_mode():
         text = _demo_reply(question, lang)
     else:
-        context = format_coach_context(
-            account.get("teaching_context"),
-            account.get("experience_years"),
-            account.get("primary_subject"),
-            account.get("growth_goal"),
-            language=lang,
-        )
-        messages = [
-            {
-                "role": "system",
-                "content": (
-                    "You are CoTeach, a concise professional-growth coach for teachers in Kazakhstan. "
-                    "Answer only about this lesson review. Be practical, kind, and specific. "
-                    "Write 1 short paragraph plus at most 3 concrete moves. "
-                    f"Reply in {'Russian' if lang=='ru' else 'Kazakh' if lang=='kk' else 'English'}. "
-                    "Do not invent scores or claim official evaluation. "
-                    "Keep the conversation anchored on the review's single main focus and micro-action; "
-                    "if a criterion was marked insufficient data, say what evidence would be needed instead of guessing. "
-                    f"Teacher profile: {context or 'not specified'}. "
-                    f"Lesson review: {_lesson_brief(analysis, lang)}"
-                ),
-            }
-        ]
-        for item in history[-12:]:
-            role = "assistant" if item["role"] == "coach" else "user"
-            messages.append({"role": role, "content": item["content"]})
+        history = list_messages(analysis["id"], account["id"])
         try:
+            messages = _build_messages(analysis, account, history, question, lang)
             text = coach.complete_text(messages)
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(status_code=502, detail=coach.public_llm_error(exc, lang)) from exc
+    user = add_message(analysis["id"], account["id"], "user", question)
     assistant = add_message(analysis["id"], account["id"], "coach", text)
     return {"user": user, "coach": assistant, "messages": list_messages(analysis["id"], account["id"]), "demo_mode": coach.is_demo_mode()}
