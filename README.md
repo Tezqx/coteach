@@ -15,7 +15,7 @@ pinned: false
 The site now requires an account for lesson analysis, history, audio and programs.
 Register with a unique username, email, display name and an 8–128 character password;
 sign in using either username or email. Usernames and emails are case insensitive.
-Email is a login identifier; email verification and password recovery are not yet implemented.
+Email verification and password reset by email are supported when `BREVO_API_KEY` and `MAIL_FROM` are set (see `.env.example`); without them the site works as before.
 Passwords use salted PBKDF2-SHA256 (600,000 iterations). Revocable, random sessions
 are stored as SHA-256 token hashes in the database. Cookies are HttpOnly,
 SameSite=Lax and Secure on HTTPS/Render. “Remember me” retains a session for
